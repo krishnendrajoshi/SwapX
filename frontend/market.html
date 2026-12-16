@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwapX — Campus Marketplace &amp; Student Tutors</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <nav id="mainNav">
+        <div class="logo" onclick="goHome()"><i class="fa-solid fa-right-left"></i> SwapX</div>
+        <div class="nav-links">
+            <button class="nav-link-btn" id="navMarketBtn" onclick="goHome()"><i class="fa-solid fa-bag-shopping"></i> <span>Marketplace</span></button>
+            <button class="nav-link-btn" id="navTutorsBtn" onclick="openTutorsView()"><i class="fa-solid fa-graduation-cap"></i> <span>Student Tutors</span></button>
+        </div>
+        <div class="nav-icons">
+            <div class="nav-btn-sell" onclick="attemptOpenSeller()"><i class="fa-solid fa-store"></i> <span>Seller Hub</span></div>
+            <div class="nav-btn-sell nav-btn-tutor" onclick="attemptOpenTutorDashboard()"><i class="fa-solid fa-chalkboard-user"></i> <span>Tutor Hub</span></div>
+            <button class="token-pill" onclick="switchView('profileView')" title="Token Wallet">
+                <i class="fa-solid fa-coins"></i> <span id="navTokenBalance">0</span>
+            </button>
+            <button class="cart-icon-btn" id="navCartBtn" onclick="openCartView()" title="Shopping Cart">
+                <i class="fa-solid fa-cart-shopping"></i>
+                <span class="cart-badge" id="cartBadge" style="display:none;">0</span>
+            </button>
+            <i class="fa-solid fa-headset" onclick="switchView('supportView')" title="Customer Care"></i>
+            <i class="fa-solid fa-circle-half-stroke" onclick="toggleTheme()" title="Toggle Theme"></i>
+            <i class="fa-solid fa-user" onclick="switchView('profileView')" title="Profile & Wallet"></i>
+        </div>
+    </nav>
+
+    <!-- MARKETPLACE VIEW -->
+    <section id="marketView" class="view-section">
+        <div class="search-bar-wrapper">
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+            <input type="text" id="searchInput" placeholder="Search books, drafters, tech, or sellers..." onkeyup="handleSearch()">
+        </div>
+
+        <div class="filter-row" id="marketChips">
+            <button class="chip active" onclick="renderGrid('All', this)">All</button>
+            <button class="chip" onclick="renderGrid('Books', this)">Books</button>
+            <button class="chip" onclick="renderGrid('Tech', this)">Tech</button>
+            <button class="chip" onclick="renderGrid('Tools', this)">Tools</button>
+        </div>
+        <div class="grid" id="productGrid"></div>
+    </section>
+
+    <!-- PRODUCT DETAILS VIEW -->
+    <section id="detailsView" class="view-section">
+        <button class="btn btn-outline btn-back" onclick="goHome()"><i class="fa-solid fa-arrow-left"></i> Back to Marketplace</button>
+        <div class="details-container">
+            <img id="detailImg" src="" class="detail-img" alt="Product image">
+            <div class="detail-copy">
+                <h1 id="detailTitle">Title</h1>
+                <h2 id="detailPrice">₹0</h2>
+                <div class="detail-meta-row">
+                    <span class="verified-tag"><i class="fa-solid fa-check"></i> <span id="detailSellerName">Seller</span></span>
+                    <span class="stock-tag" id="detailStock">In stock</span>
+                </div>
+                <p id="detailDesc">...</p>
+                <div class="detail-actions three-actions">
+                    <button class="btn btn-primary" id="btnAddToCart" onclick="addToCartFromDetails()"><i class="fa-solid fa-cart-plus"></i> Add to Cart</button>
+                    <button class="btn btn-secondary" id="btnBuyNow" onclick="buyNowFromDetails()"><i class="fa-solid fa-bolt"></i> Buy Now</button>
+                    <button class="btn btn-outline" onclick="openSellerChat()"><i class="fa-regular fa-comment-dots"></i> Message Seller</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CART VIEW -->
+    <section id="cartView" class="view-section">
+        <div class="section-head">
+            <h2 class="section-title"><i class="fa-solid fa-cart-shopping"></i> My Cart</h2>
+            <div class="head-actions">
+                <button class="btn btn-outline btn-auto" onclick="goHome()"><i class="fa-solid fa-arrow-left"></i> Continue Shopping</button>
+                <button class="btn btn-danger btn-auto" id="clearCartBtn" onclick="clearCart()" style="display:none;"><i class="fa-solid fa-trash"></i> Clear Cart</button>
+            </div>
+        </div>
+        <div id="cartSellerBanner" class="cart-seller-banner" style="display:none;">
+            <i class="fa-solid fa-store"></i> Purchasing from seller: <strong id="cartSellerName">-</strong>
+            <span class="cart-rule-note">(Single-seller cart policy)</span>
+        </div>
+        <div id="cartItemsList" class="list-stack"></div>
+        <div id="cartSummaryCard" class="cart-summary-card" style="display:none;">
+            <div class="cart-total-row">
+                <span>Total Amount</span>
+                <strong id="cartTotalAmount">₹0</strong>
+            </div>
+            <button class="btn btn-primary" onclick="proceedToPayment()"><i class="fa-solid fa-credit-card"></i> Proceed to Payment</button>
+        </div>
+    </section>
+
+    <!-- CHECKOUT / PAYMENT VIEW (NO ESCROW, NO CREDIT CARD) -->
+    <section id="paymentView" class="view-section">
+        <button class="btn btn-outline btn-back" onclick="openCartView()"><i class="fa-solid fa-arrow-left"></i> Back to Cart</button>
+        <div class="payment-container wide-payment">
+            <h2 class="section-title">Checkout</h2>
+            <div class="checkout-seller-line">Seller: <strong id="checkoutSellerName">-</strong></div>
+            <div id="checkoutItemsSummary" class="checkout-items-box"></div>
+            <div class="pay-total">Total Payable: <strong id="payAmount">₹0</strong></div>
+
+            <div class="payment-toggle three-methods">
+                <div class="pay-opt active" id="optTokens" onclick="togglePaymentMethod('TOKENS')">
+                    <i class="fa-solid fa-coins"></i>
+                    <span>Tokens</span>
+                </div>
+                <div class="pay-opt" id="optUpi" onclick="togglePaymentMethod('UPI')">
+                    <i class="fa-solid fa-qrcode"></i>
+                    <span>UPI / QR Code</span>
+                </div>
+                <div class="pay-opt" id="optCod" onclick="togglePaymentMethod('COD')">
+                    <i class="fa-solid fa-money-bill-wave"></i>
+                    <span>Cash on Delivery</span>
+                </div>
+            </div>
+
+            <!-- A. PAY VIA TOKENS -->
+            <div id="tokensSection" class="pay-method-panel">
+                <div class="token-checkout-box">
+                    <div>Available balance: <strong id="checkoutTokenBalance">0 Tokens</strong></div>
+                    <div>Order total: <strong id="checkoutTokenCost">0 Tokens</strong></div>
+                </div>
+                <p id="tokenInsufficientMsg" class="error-msg" style="display:none; margin-top:12px;">
+                    Insufficient token balance. Please choose another payment method or earn more tokens.
+                </p>
+                <button class="btn btn-primary" id="payTokensBtn" onclick="placeOrder('TOKENS')" style="margin-top:14px;">
+                    <i class="fa-solid fa-coins"></i> Pay with Tokens
+                </button>
+            </div>
+
+            <!-- B. PAY VIA UPI -->
+            <div id="upiSection" class="pay-method-panel" style="display:none;">
+                <div class="qr-box">
+                    <img id="qrCodeImg" src="" class="qr-img" alt="UPI QR Code">
+                    <p class="upi-handle">Seller UPI ID: <strong id="checkoutSellerUpi">-</strong></p>
+                    <p class="upi-amount-line">Payable: <strong id="checkoutUpiAmount">₹0</strong></p>
+                </div>
+                <p class="hint-text">Scan using Google Pay, PhonePe, Paytm, or any UPI app. Your order will be saved as <strong>Pending Verification</strong> until the seller confirms receipt.</p>
+                <div class="form-group" style="margin-top:12px;">
+                    <label for="upiRefInput">UPI Transaction / UTR Reference (optional)</label>
+                    <input type="text" id="upiRefInput" placeholder="e.g. 412345678901">
+                </div>
+                <button class="btn btn-primary" id="payUpiBtn" onclick="placeOrder('UPI')">
+                    <i class="fa-solid fa-check-double"></i> Confirm UPI Payment Submitted
+                </button>
+            </div>
+
+            <!-- C. CASH ON DELIVERY -->
+            <div id="codSection" class="pay-method-panel cod-box" style="display:none;">
+                <i class="fa-solid fa-handshake"></i>
+                <p class="cod-title">Cash on Delivery (COD)</p>
+                <p class="hint-text">Pay the seller directly when you receive the products.</p>
+                <button class="btn btn-primary" id="payCodBtn" onclick="placeOrder('COD')" style="margin-top:16px;">
+                    <i class="fa-solid fa-bag-shopping"></i> Place Order
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- SELLER HUB VIEW -->
+    <section id="sellerView" class="view-section">
+        <div class="section-head">
+            <h2 class="section-title"><i class="fa-solid fa-store"></i> Seller Hub</h2>
+            <div class="head-actions">
+                <button class="btn btn-outline btn-auto" onclick="switchToBuyer()"><i class="fa-solid fa-bag-shopping"></i> Marketplace</button>
+                <button class="btn btn-primary btn-auto" onclick="openSellModal()"><i class="fa-solid fa-plus"></i> List item</button>
+            </div>
+        </div>
+        <div class="stats-row">
+            <div class="stat-box">
+                <div class="stat-num" id="statEarnings">₹0</div>
+                <div class="stat-label">Total earnings</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-num" id="statActive">0</div>
+                <div class="stat-label">Active listings</div>
+            </div>
+        </div>
+        <h3 class="subsection-title">My inventory</h3>
+        <div id="inventoryList" class="list-stack"></div>
+
+        <h3 class="subsection-title" style="margin-top:28px;">Incoming orders</h3>
+        <div id="sellerOrdersList" class="list-stack"></div>
+    </section>
+
+    <!-- STUDENT TUTORS BROWSE VIEW (OFFLINE ONLY) -->
+    <section id="tutorsView" class="view-section">
+        <div class="section-head">
+            <div>
+                <h2 class="section-title"><i class="fa-solid fa-graduation-cap"></i> Student Tutors</h2>
+                <p class="hint-text" style="margin-top:4px;">Offline peer-to-peer campus tutoring &amp; study notes. Sessions are paid exclusively with SwapX Tokens.</p>
+            </div>
+            <div class="head-actions">
+                <button class="btn btn-outline btn-auto" onclick="attemptOpenTutorDashboard()"><i class="fa-solid fa-chalkboard-user"></i> Tutor Dashboard</button>
+            </div>
+        </div>
+
+        <div class="tutor-subtabs">
+            <button class="chip active" id="tabFindTutors" onclick="switchTutorBrowseTab('tutors')">Browse Tutors</button>
+            <button class="chip" id="tabBrowseNotes" onclick="switchTutorBrowseTab('notes')">Published PDF Notes</button>
+        </div>
+
+        <div id="tutorsBrowsePanel">
+            <div class="tutor-filters">
+                <input type="text" id="tutorSearchInput" placeholder="Search tutor name or subject..." oninput="loadTutors()">
+                <select id="tutorDeptFilter" onchange="loadTutors()">
+                    <option value="All">All Departments</option>
+                    <option value="CSE">CSE</option><option value="ECE">ECE</option>
+                    <option value="EEE">EEE</option><option value="ME">ME</option>
+                    <option value="CV">CV</option><option value="BT">BT</option><option value="Other">Other</option>
+                </select>
+                <select id="tutorSemFilter" onchange="loadTutors()">
+                    <option value="All">All Semesters</option>
+                    <option value="1">Sem 1</option><option value="2">Sem 2</option>
+                    <option value="3">Sem 3</option><option value="4">Sem 4</option>
+                    <option value="5">Sem 5</option><option value="6">Sem 6</option>
+                    <option value="7">Sem 7</option><option value="8">Sem 8</option>
+                </select>
+            </div>
+            <div class="grid" id="tutorsGrid"></div>
+        </div>
+
+        <div id="notesBrowsePanel" style="display:none;">
+            <div class="tutor-filters">
+                <input type="text" id="notesSearchInput" placeholder="Search notes by title, subject, or tutor..." oninput="loadAllNotes()">
+            </div>
+            <div id="notesBrowseList" class="list-stack"></div>
+        </div>
+    </section>
+
+    <!-- TUTOR DETAIL & BOOKING VIEW (TOKENS ONLY) -->
+    <section id="tutorDetailView" class="view-section">
+        <button class="btn btn-outline btn-back" onclick="openTutorsView()"><i class="fa-solid fa-arrow-left"></i> Back to Tutors</button>
+        <div class="tutor-detail-grid">
+            <div class="tutor-profile-card">
+                <div class="tutor-card-top">
+                    <div class="avatar small-avatar"><i class="fa-solid fa-chalkboard-user"></i></div>
+                    <div>
+                        <h2 id="tdName">Tutor Name</h2>
+                        <p id="tdMeta" class="hint-text">Dept • Semester • USN</p>
+                    </div>
+                </div>
+                <p id="tdBio" class="td-bio"></p>
+                <div class="td-info-list">
+                    <div><i class="fa-solid fa-location-dot"></i> <strong>Offline Location:</strong> <span id="tdLocation">-</span></div>
+                    <div id="tdExpRow"><i class="fa-solid fa-award"></i> <strong>Experience:</strong> <span id="tdExperience">-</span></div>
+                    <div><i class="fa-solid fa-coins"></i> <strong>Charge per Session:</strong> <span id="tdTokens">0</span> Tokens</div>
+                </div>
+                <div class="td-subjects" id="tdSubjects"></div>
+
+                <h3 class="subsection-title" style="margin-top:22px;">Published Notes</h3>
+                <div id="tdNotesList" class="list-stack"></div>
+            </div>
+
+            <div class="tutor-booking-card">
+                <h3><i class="fa-solid fa-calendar-check"></i> Book Offline Session</h3>
+                <p class="hint-text">Payment is processed exclusively via SwapX Tokens.</p>
+                <div class="token-checkout-box" style="margin:14px 0;">
+                    <div>Your Balance: <strong id="tdMyBalance">0 Tokens</strong></div>
+                    <div>Session Fee: <strong id="tdFee">0 Tokens</strong></div>
+                </div>
+                <div class="form-group">
+                    <label for="bookSubject">Subject</label>
+                    <select id="bookSubject"></select>
+                </div>
+                <div class="form-group">
+                    <label for="bookDate">Preferred Date</label>
+                    <input type="date" id="bookDate" onchange="loadTutorSlotsForDate()">
+                </div>
+                <div class="form-group">
+                    <label>Available Time Slots</label>
+                    <div id="bookSlotsContainer" class="slot-select-grid"></div>
+                </div>
+                <p class="form-error" id="bookError"></p>
+                <button class="btn btn-primary" id="bookSessionBtn" onclick="bookTutorSession()">
+                    <i class="fa-solid fa-coins"></i> Book Session with Tokens
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- TUTOR DASHBOARD VIEW -->
+    <section id="tutorDashboardView" class="view-section">
+        <div class="section-head">
+            <h2 class="section-title"><i class="fa-solid fa-chalkboard-user"></i> Tutor Dashboard</h2>
+            <div class="head-actions">
+                <button class="btn btn-outline btn-auto" onclick="openTutorsView()"><i class="fa-solid fa-users"></i> Browse Tutors</button>
+            </div>
+        </div>
+
+        <div class="stats-row five-stats">
+            <div class="stat-box"><div class="stat-num" id="tdStatNotes">0</div><div class="stat-label">Published Notes</div></div>
+            <div class="stat-box"><div class="stat-num" id="tdStatBookings">0</div><div class="stat-label">Total Bookings</div></div>
+            <div class="stat-box"><div class="stat-num" id="tdStatUpcoming">0</div><div class="stat-label">Upcoming Sessions</div></div>
+            <div class="stat-box"><div class="stat-num" id="tdStatCompleted">0</div><div class="stat-label">Completed</div></div>
+            <div class="stat-box"><div class="stat-num" id="tdStatEarnings">0</div><div class="stat-label">Token Earnings</div></div>
+        </div>
+
+        <div class="tutor-subtabs" id="tutorDashTabs">
+            <button class="chip active" onclick="switchTutorDashTab('requests', this)">Session Requests</button>
+            <button class="chip" onclick="switchTutorDashTab('schedule', this)">My Schedule</button>
+            <button class="chip" onclick="switchTutorDashTab('myNotes', this)">My Notes</button>
+            <button class="chip" onclick="switchTutorDashTab('uploadNotes', this)">Upload Notes</button>
+            <button class="chip" onclick="switchTutorDashTab('tutorProfile', this)">My Tutor Profile</button>
+            <button class="chip" onclick="switchTutorDashTab('earnings', this)">Token Earnings</button>
+        </div>
+
+        <div id="tdTabRequests" class="td-tab-panel">
+            <div id="tdRequestsList" class="list-stack"></div>
+        </div>
+
+        <div id="tdTabSchedule" class="td-tab-panel" style="display:none;">
+            <div id="tdScheduleList" class="list-stack"></div>
+        </div>
+
+        <div id="tdTabMyNotes" class="td-tab-panel" style="display:none;">
+            <div id="tdMyNotesList" class="list-stack"></div>
+        </div>
+
+        <div id="tdTabUploadNotes" class="td-tab-panel" style="display:none;">
+            <div class="payment-container" style="margin:0; max-width:600px;">
+                <h3>Upload PDF Study Notes</h3>
+                <div class="form-group"><label for="noteTitle">Note Title</label><input type="text" id="noteTitle" placeholder="e.g. Data Structures Module 1 - Linked Lists"></div>
+                <div class="form-group"><label for="noteSubject">Subject</label><input type="text" id="noteSubject" placeholder="e.g. Data Structures"></div>
+                <div class="form-group"><label for="noteDesc">Short Description</label><textarea id="noteDesc" rows="3" placeholder="Brief summary of topics covered..."></textarea></div>
+                <div class="form-group"><label for="notePdfFile">PDF File (max 10 MB)</label><input type="file" id="notePdfFile" accept="application/pdf,.pdf"></div>
+                <p class="form-error" id="uploadNoteErr"></p>
+                <button class="btn btn-primary" id="uploadNoteBtn" onclick="uploadTutorNote()"><i class="fa-solid fa-file-arrow-up"></i> Publish Notes</button>
+            </div>
+        </div>
+
+        <div id="tdTabTutorProfile" class="td-tab-panel" style="display:none;">
+            <div class="payment-container" style="margin:0; max-width:650px;">
+                <h3>Edit My Tutor Profile</h3>
+                <div class="form-group"><label for="editTutorSubjects">Subjects (comma-separated)</label><input type="text" id="editTutorSubjects"></div>
+                <div class="form-group"><label for="editTutorBio">Tutor Description</label><textarea id="editTutorBio" rows="3"></textarea></div>
+                <div class="form-row">
+                    <div class="form-group"><label for="editTutorLoc">Preferred Offline Location</label><input type="text" id="editTutorLoc"></div>
+                    <div class="form-group"><label for="editTutorTokens">Tokens per Session</label><input type="number" id="editTutorTokens" min="1"></div>
+                </div>
+                <div class="form-group"><label for="editTutorExp">Teaching Experience (optional)</label><input type="text" id="editTutorExp"></div>
+                <div class="form-group">
+                    <label>Available Days &amp; Time Slots</label>
+                    <div class="slot-builder">
+                        <select id="editSlotDay">
+                            <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+                            <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+                        </select>
+                        <input type="text" id="editSlotTime" placeholder="e.g. 4:00 PM - 5:00 PM">
+                        <button type="button" class="btn btn-outline btn-auto" onclick="addEditTutorSlot()">+ Add</button>
+                    </div>
+                    <div id="editSlotsList" class="slot-chips"></div>
+                </div>
+                <p class="form-error" id="editTutorErr"></p>
+                <button class="btn btn-primary" onclick="saveTutorProfile()">Save Tutor Profile</button>
+            </div>
+        </div>
+
+        <div id="tdTabEarnings" class="td-tab-panel" style="display:none;">
+            <div id="tdEarningsList" class="list-stack"></div>
+        </div>
+    </section>
+
+    <!-- PROFILE & TOKEN WALLET VIEW -->
+    <section id="profileView" class="view-section">
+        <div class="profile-head">
+            <div class="avatar"><i class="fa-solid fa-user"></i></div>
+            <h2 id="profileName">User</h2>
+            <p id="profileStatus" class="profile-status">Member</p>
+            <div id="roleUpgradeButtons" class="role-upgrade-btns"></div>
+            <button class="btn btn-danger btn-auto" onclick="logout()" style="margin-top:12px;">Log out</button>
+        </div>
+
+        <div class="wallet-card">
+            <div class="wallet-header">
+                <h3><i class="fa-solid fa-wallet"></i> Token Wallet</h3>
+                <div class="wallet-balance"><span id="walletBalance">0</span> Tokens</div>
+            </div>
+            <div class="wallet-stats">
+                <div><span>Tokens Received:</span> <strong id="walletReceived">0</strong></div>
+                <div><span>Tokens Spent:</span> <strong id="walletSpent">0</strong></div>
+            </div>
+            <h4 style="margin:14px 0 8px;">Recent Token Transactions</h4>
+            <div id="walletTxList" class="list-stack"></div>
+        </div>
+
+        <h3 class="subsection-title" style="margin-top:26px;">My Marketplace Orders</h3>
+        <div id="ordersList" class="list-stack"></div>
+
+        <h3 class="subsection-title" style="margin-top:26px;">My Offline Tutoring Bookings</h3>
+        <div id="myTutorBookingsList" class="list-stack"></div>
+    </section>
+
+    <!-- CUSTOMER SUPPORT VIEW (NO ESCROW) -->
+    <section id="supportView" class="view-section">
+        <h2 class="section-title"><i class="fa-solid fa-headset"></i> Customer Care</h2>
+        <div class="track-box">
+            <h3>Track your order</h3>
+            <div class="track-form">
+                <input type="number" id="trackInput" placeholder="Enter order ID">
+                <button class="btn btn-primary btn-auto" onclick="trackOrder()">Track</button>
+            </div>
+            <div id="trackResult" class="track-result">
+                <h4>Order #<span id="trackOrderId">-</span> — <span id="trackTitle">Item</span></h4>
+                <div class="track-step"><div class="step-dot"></div> Order placed (<span id="trackMethod">-</span>)</div>
+                <div class="track-step"><div class="step-dot"></div> Payment status: <strong id="trackPayStatus">-</strong></div>
+                <div class="track-step"><div class="step-dot"></div> Order status: <strong id="trackStatusVal">-</strong></div>
+            </div>
+        </div>
+        <h3 class="subsection-title">Common questions</h3>
+        <div class="faq-card">
+            <strong>Why can I only add items from one seller to my cart?</strong>
+            <p>SwapX processes each order directly with a single student seller so UPI, COD, and token settlements stay clean and accurate.</p>
+        </div>
+        <div class="faq-card">
+            <strong>How do UPI payments work?</strong>
+            <p>Scan the seller's personal UPI QR code and submit your reference. The order is recorded as Pending Verification until the seller confirms receipt.</p>
+        </div>
+        <div class="faq-card">
+            <strong>How do offline tutoring sessions work?</strong>
+            <p>Browse Student Tutors, pick an available campus time slot, and book using SwapX Tokens. Meet your tutor at their listed campus location.</p>
+        </div>
+    </section>
+
+    <!-- BUYER-SELLER CHAT WINDOW -->
+    <div class="chat-window" id="sellerWindow">
+        <div class="chat-header human"><span>Chat with seller</span> <span class="chat-close" onclick="closeSellerChat()">✖</span></div>
+        <div class="chat-body" id="sellerBody"></div>
+        <div class="chat-input">
+            <input type="text" id="sellerInput" placeholder="Message..." onkeypress="handleSellerEnter(event)">
+            <button class="btn btn-primary btn-send" onclick="sendSellerMsg()"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <!-- LIST NEW ITEM MODAL -->
+    <div id="sellModal" class="modal-overlay">
+        <div class="modal-box">
+            <h2 class="modal-title">List new item</h2>
+            <div class="upload-preview" id="sellImgPreview" onclick="document.getElementById('sellImgInput').click()">
+                <div class="upload-placeholder">
+                    <i class="fa-solid fa-cloud-arrow-up"></i><br>Click to upload image (required)
+                </div>
+            </div>
+            <input type="file" id="sellImgInput" accept="image/*" style="display:none;" onchange="previewImage(this)">
+            <p id="sellError" class="error-msg">⚠ Please upload an image!</p>
+
+            <div class="form-group"><label>Title</label><input type="text" id="sellTitle"></div>
+            <div class="form-row">
+                <div class="form-group"><label>Price (₹ / Tokens)</label><input type="number" id="sellPrice" min="1"></div>
+                <div class="form-group"><label>Stock Quantity</label><input type="number" id="sellStock" min="1" value="1"></div>
+            </div>
+            <div class="form-group"><label>Category</label>
+                <select id="sellCat"><option>Books</option><option>Tech</option><option>Tools</option></select>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <div class="desc-row">
+                    <textarea id="sellDesc" placeholder="Details..."></textarea>
+                    <button class="btn btn-assist" onclick="generateAiDesc()" title="Auto-write a description">✨ Assist</button>
+                </div>
+            </div>
+            <button class="btn btn-primary" id="publishListingBtn" onclick="submitListing()">Publish</button>
+            <button class="btn btn-outline" onclick="document.getElementById('sellModal').style.display='none'">Cancel</button>
+        </div>
+    </div>
+
+    <!-- SINGLE-SELLER CART CONFLICT MODAL -->
+    <div id="sellerConflictModal" class="modal-overlay">
+        <div class="modal-box">
+            <h2 class="modal-title">Switch Seller Cart?</h2>
+            <p class="modal-sub" id="sellerConflictMsg">
+                Your cart already contains products from another seller. You can purchase items from only one seller at a time. Clear your existing cart to continue with this seller.
+            </p>
+            <button class="btn btn-primary" onclick="confirmClearAndAdd()"><i class="fa-solid fa-trash-arrow-up"></i> Clear Cart and Add This Item</button>
+            <button class="btn btn-outline" onclick="closeConflictModal()">Keep Existing Cart</button>
+        </div>
+    </div>
+
+    <!-- EDIT TUTOR NOTE MODAL -->
+    <div id="editNoteModal" class="modal-overlay">
+        <div class="modal-box">
+            <h2 class="modal-title">Edit Note</h2>
+            <input type="hidden" id="editNoteId">
+            <div class="form-group"><label>Title</label><input type="text" id="editNoteTitle"></div>
+            <div class="form-group"><label>Subject</label><input type="text" id="editNoteSubject"></div>
+            <div class="form-group"><label>Description</label><textarea id="editNoteDesc" rows="3"></textarea></div>
+            <button class="btn btn-primary" onclick="saveEditedNote()">Save Changes</button>
+            <button class="btn btn-outline" onclick="document.getElementById('editNoteModal').style.display='none'">Cancel</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
