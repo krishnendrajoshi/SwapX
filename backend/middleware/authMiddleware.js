@@ -61,7 +61,7 @@ async function requireAuth(req, res, next) {
     const [rows] = await pool.execute(
       `SELECT u.id, u.usn, u.email, u.name, u.semester, u.dept, u.dob,
               u.is_buyer, u.is_seller, u.is_tutor, u.is_admin, u.upi_id,
-              u.trust_score, u.is_active,
+              u.profile_image, u.trust_score, u.is_active,
               sp.status AS seller_status, sp.mobile AS seller_mobile,
               sp.address AS seller_address, sp.upi_id AS seller_upi_id
        FROM users u
@@ -93,6 +93,7 @@ async function requireAuth(req, res, next) {
       isTutor: Boolean(u.is_tutor),
       isAdmin: Boolean(u.is_admin),
       upiId: u.seller_upi_id || u.upi_id || null,
+      profileImage: u.profile_image || null,
       trustScore: Number(u.trust_score || 0),
       hasSellerProfile: Boolean(u.seller_status === 'ACTIVE')
     };

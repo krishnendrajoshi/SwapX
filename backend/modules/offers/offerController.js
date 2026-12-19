@@ -129,7 +129,16 @@ const getMyOffers = async (req, res, next) => {
     const enriched = rows.map((row) => {
       const userRole = getUserRoleForOffer(row, userUsn);
       const isMyTurn = row.offer_status === 'PENDING' && row.last_offered_by !== userRole;
-      return { ...row, user_role: userRole, is_my_turn: isMyTurn };
+      const actionActor = row.last_offered_by === 'BUYER' ? row.buyer_name : row.seller_name;
+      let summary_message = `${actionActor} proposed ₹${Number(row.order_value).toFixed(2)} for ${row.product_name}`;
+      if (row.offer_status === 'CONFIRMED') {
+        summary_message = `Accepted at ₹${Number(row.order_value).toFixed(2)} — ready for checkout`;
+      } else if (row.offer_status === 'COMPLETED') {
+        summary_message = `Completed at ₹${Number(row.order_value).toFixed(2)}`;
+      } else if (row.offer_status === 'CANCELLED') {
+        summary_message = `Offer declined or cancelled`;
+      }
+      return { ...row, user_role: userRole, is_my_turn: isMyTurn, summary_message };
     });
 
     return res.status(200).json(enriched);

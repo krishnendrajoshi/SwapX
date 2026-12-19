@@ -212,18 +212,120 @@ async function transferTokens({ senderUsn, receiverUsn, tokenAmount, idempotency
   });
 }
 
+async function demoTokenPurchase({ usn, moneyAmount, idempotencyKey, ipAddress = null }) {
+  const { jpvm } = getPaymentConfig();
+  if (!jpvm.demoPurchasesEnabled) {
+    throw new AppError('Demo token purchases are disabled on this server.', 403, 'DEMO_MODE_DISABLED');
+  }
+
+  const amountInr = assertPositiveMoney(moneyAmount, 'moneyAmount');
+  if (amountInr < jpvm.minPurchaseInr || amountInr > jpvm.maxPurchaseInr) {
+    throw new AppError(`Purchase amount must be between ₹${jpvm.minPurchaseInr} and ₹${jpvm.maxPurchaseInr}`, 400);
+  }
+
+  const key = idempotencyKey
+    ? requireNonEmptyString(idempotencyKey, 'idempotencyKey', 128)
+    : `jpvm_demo_${usn}_${uuidv4()}`;
+
+  const tokenAmount = calculateTokensFromInr(amountInr);
+  const demoReference = `DEMO_${uuidv4().replace(/-/g, '').slice(0, 16).toUpperCase()}`;
+
+  return withTransaction(async (conn) => {
+    await ensureWalletExists(conn, usn);
+
+    const [existing] = await conn.execute(
+      `SELECT * FROM jpvm_purchases WHERE idempotency_key = ? LIMIT 1 FOR UPDATE`,
+      [key]
+    );
+    if (existing.length) {
+      if (existing[0].usn !== usn) {
+        throw new AppError('Idempotency key conflict', 409, 'IDEMPOTENCY_CONFLICT');
+      }
+      return {
+        ...existing[0],
+        paymentType: 'DEMO PURCHASE',
+        idempotentReplay: true
+      };
+    }
+
+    const [ins] = await conn.execute(
+      `INSERT INTO jpvm_purchases
+        (usn, money_amount, token_amount, conversion_rate, gateway_order_id, payment_gateway_reference, idempotency_key, payment_status, gateway_payload)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'VERIFIED', ?)`,
+      [
+        usn,
+        amountInr,
+        tokenAmount,
+        jpvm.tokensPerInr,
+        demoReference,
+        demoReference,
+        key,
+        JSON.stringify({ mode: 'DEMO', paymentType: 'DEMO PURCHASE' })
+      ]
+    );
+
+    await conn.execute(
+      `UPDATE jpvm_wallets SET available_balance = available_balance + ? WHERE usn = ?`,
+      [tokenAmount, usn]
+    );
+
+    await conn.execute(
+      `INSERT INTO jpvm_transactions
+        (sender_usn, receiver_usn, transaction_type, token_amount, transaction_status, idempotency_key, notes)
+       VALUES (NULL, ?, ?, ?, ?, ?, ?)`,
+      [
+        usn,
+        JPVM_TX_TYPES.PURCHASE,
+        tokenAmount,
+        TRANSACTION_STATUS.COMPLETED,
+        `DEMO_PUR_${key}`,
+        `DEMO PURCHASE: ${tokenAmount} tokens for ₹${amountInr}`
+      ]
+    );
+
+    await recordTransactionLog(conn, {
+      usn,
+      actorUsn: usn,
+      actionType: 'JPVM_DEMO_PURCHASE_COMPLETED',
+      entityType: 'jpvm_purchases',
+      entityId: ins.insertId,
+      amountTokens: tokenAmount,
+      amountInr,
+      details: { mode: 'DEMO', demoReference, paymentType: 'DEMO PURCHASE' },
+      ipAddress
+    });
+
+    const [rows] = await conn.execute(`SELECT * FROM jpvm_purchases WHERE purchase_id = ?`, [ins.insertId]);
+    return {
+      ...rows[0],
+      paymentType: 'DEMO PURCHASE',
+      idempotentReplay: false
+    };
+  });
+}
+
 async function getPurchaseHistory(usn) {
   const pool = getPool();
   const [rows] = await pool.execute(
     `SELECT * FROM jpvm_purchases WHERE usn = ? ORDER BY created_at DESC`,
     [usn]
   );
-  return rows;
+  return rows.map((row) => {
+    const isDemo = Boolean(
+      (row.gateway_order_id && String(row.gateway_order_id).startsWith('DEMO_')) ||
+      (row.payment_gateway_reference && String(row.payment_gateway_reference).startsWith('DEMO_'))
+    );
+    return {
+      ...row,
+      payment_type: isDemo ? 'DEMO PURCHASE' : 'GATEWAY'
+    };
+  });
 }
 
 module.exports = {
   initiateTokenPurchase,
   verifyAndCreditPurchase,
+  demoTokenPurchase,
   transferTokens,
   getPurchaseHistory
 };

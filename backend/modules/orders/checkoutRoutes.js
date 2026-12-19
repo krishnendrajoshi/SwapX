@@ -6,6 +6,8 @@ const router = express.Router();
 
 router.use(requireAuth);
 router.get('/', orderController.getCheckoutSummary);
+router.get('/offer/:offerId', orderController.getCheckoutSummary);
 router.post('/place-order', orderController.placeOrder);
+router.post('/place-offer-order', orderController.placeOrder);
 
 module.exports = router;

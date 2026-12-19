@@ -92,7 +92,7 @@ describe('SwapX Unified End-to-End Integration Tests', () => {
 
       const r2 = await req('/login.html');
       assert.equal(r2.status, 200);
-      assert.match(r2.data, /loginEmail/);
+      assert.match(r2.data, /emailInput|loginEmail/);
 
       const r3 = await req('/market.html');
       assert.equal(r3.status, 200);
@@ -345,18 +345,26 @@ describe('SwapX Unified End-to-End Integration Tests', () => {
       assert.equal(place.data.paymentStatus, 'VERIFIED');
       orderId = place.data.orderId;
 
-      // Buyer balance should now be 30
+      // Buyer available balance should now be 30, locked balance 20; seller available balance still 50
       const wBuyer = await req('/api/wallet', { token: buyerToken });
       assert.equal(wBuyer.data.wallet.balance, 30);
+      assert.equal(wBuyer.data.wallet.lockedBalance, 20);
+      const wSellerBefore = await req('/api/wallet', { token: sellerToken });
+      assert.equal(wSellerBefore.data.wallet.balance, 50);
 
-      // Both buyer and seller confirm handover
-      const h1 = await req(`/api/orders/${orderId}/confirm-handover`, { method: 'POST', token: buyerToken });
+      // Seller cannot mark received on behalf of buyer
+      const sellerTry = await req(`/api/orders/${orderId}/mark-received`, { method: 'POST', token: sellerToken });
+      assert.equal(sellerTry.status, 403);
+
+      // Buyer alone marks received -> settles tokens to seller and completes order
+      const h1 = await req(`/api/orders/${orderId}/mark-received`, { method: 'POST', token: buyerToken });
       assert.equal(h1.status, 200);
-      assert.equal(h1.data.order.order_status, 'HANDOVER_CONFIRMED');
+      assert.equal(h1.data.order.order_status, 'COMPLETED');
 
-      const h2 = await req(`/api/orders/${orderId}/confirm-handover`, { method: 'POST', token: sellerToken });
-      assert.equal(h2.status, 200);
-      assert.equal(h2.data.order.order_status, 'COMPLETED');
+      const wBuyerAfter = await req('/api/wallet', { token: buyerToken });
+      assert.equal(wBuyerAfter.data.wallet.lockedBalance, 0);
+      const wSellerAfter = await req('/api/wallet', { token: sellerToken });
+      assert.equal(wSellerAfter.data.wallet.balance, 70);
 
       const meBuyer = await req('/api/me', { token: buyerToken });
       assert.equal(meBuyer.data.user.trustScore, 10);

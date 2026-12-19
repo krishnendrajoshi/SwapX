@@ -33,7 +33,7 @@ const DISPUTE_STATUS = Object.freeze({
 });
 
 function getPaymentConfig() {
-  const tokensPerInr = Number(process.env.JPVM_TOKENS_PER_INR || 4);
+  const tokensPerInr = Number(process.env.JPVM_TOKENS_PER_INR || 1);
   if (!Number.isInteger(tokensPerInr) || tokensPerInr <= 0) {
     throw new Error('JPVM_TOKENS_PER_INR must be a positive integer');
   }
@@ -43,7 +43,10 @@ function getPaymentConfig() {
     jpvm: {
       tokensPerInr,
       minPurchaseInr: Number(process.env.JPVM_MIN_PURCHASE_INR || 10),
-      maxPurchaseInr: Number(process.env.JPVM_MAX_PURCHASE_INR || 50000)
+      maxPurchaseInr: Number(process.env.JPVM_MAX_PURCHASE_INR || 50000),
+      demoPurchasesEnabled:
+        String(process.env.JPVM_DEMO_PURCHASES_ENABLED || '').toLowerCase() === 'true' ||
+        String(process.env.DEMO_TOKEN_PURCHASES || '').toLowerCase() === 'true'
     },
     gateway: {
       provider: process.env.PAYMENT_GATEWAY_PROVIDER || 'razorpay',

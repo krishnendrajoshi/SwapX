@@ -65,7 +65,7 @@ async function getUserUpiDetails(usn) {
 async function generateOrderUpiQr({ buyerUsn, orderId, ipAddress = null }) {
   return withTransaction(async (conn) => {
     const [orderRows] = await conn.execute(
-      `SELECT o.*, u.name AS seller_name, sp.upi_id AS seller_upi
+      `SELECT o.*, u.name AS seller_name, COALESCE(sp.upi_id, u.upi_id) AS seller_upi
        FROM orders o
        JOIN users u ON u.usn = o.seller_usn
        LEFT JOIN seller_profiles sp ON sp.usn = o.seller_usn
@@ -80,7 +80,18 @@ async function generateOrderUpiQr({ buyerUsn, orderId, ipAddress = null }) {
     if (!upiId) throw new AppError('Seller has not registered a UPI ID', 400, 'PAYEE_UPI_NOT_FOUND');
 
     const validAmount = assertPositiveMoney(order.total_amount, 'total_amount');
-    const paymentReference = `SWPX-UPI-${uuidv4().replace(/-/g, '').slice(0, 14).toUpperCase()}`;
+
+    const [existingPayment] = await conn.execute(
+      `SELECT * FROM payment_records
+       WHERE order_id = ? AND payment_method = 'UPI' AND payment_status = 'PAYMENT_PENDING'
+       ORDER BY payment_id DESC LIMIT 1 FOR UPDATE`,
+      [orderId]
+    );
+
+    const paymentReference = existingPayment.length
+      ? existingPayment[0].payment_reference
+      : `SWPX-UPI-${uuidv4().replace(/-/g, '').slice(0, 14).toUpperCase()}`;
+
     const { upiUri, qrDataUrl } = await generateUpiQrDataUrl({
       upiId,
       payeeName: order.seller_name,
@@ -89,36 +100,46 @@ async function generateOrderUpiQr({ buyerUsn, orderId, ipAddress = null }) {
       note: `SwapX Order #${orderId}`
     });
 
-    const [ins] = await conn.execute(
-      `INSERT INTO payment_records
-        (buyer_usn, payee_usn, order_id, payment_method, payment_amount, payment_reference, upi_id, upi_uri, payment_status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        buyerUsn,
-        order.seller_usn,
-        orderId,
-        PAYMENT_METHODS.UPI,
-        validAmount,
-        paymentReference,
-        upiId,
-        upiUri,
-        TRANSACTION_STATUS.PAYMENT_PENDING
-      ]
-    );
+    let paymentId;
+    if (existingPayment.length) {
+      paymentId = existingPayment[0].payment_id;
+      await conn.execute(
+        `UPDATE payment_records SET upi_id = ?, upi_uri = ? WHERE payment_id = ?`,
+        [upiId, upiUri, paymentId]
+      );
+    } else {
+      const [ins] = await conn.execute(
+        `INSERT INTO payment_records
+          (buyer_usn, payee_usn, order_id, payment_method, payment_amount, payment_reference, upi_id, upi_uri, payment_status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          buyerUsn,
+          order.seller_usn,
+          orderId,
+          PAYMENT_METHODS.UPI,
+          validAmount,
+          paymentReference,
+          upiId,
+          upiUri,
+          TRANSACTION_STATUS.PAYMENT_PENDING
+        ]
+      );
+      paymentId = ins.insertId;
+    }
 
     await recordTransactionLog(conn, {
       usn: buyerUsn,
       actorUsn: buyerUsn,
       actionType: 'UPI_QR_GENERATED',
       entityType: 'payment_records',
-      entityId: ins.insertId,
+      entityId: paymentId,
       amountInr: validAmount,
       details: { orderId, paymentReference },
       ipAddress
     });
 
     return {
-      paymentId: ins.insertId,
+      paymentId,
       paymentReference,
       upiId,
       upiUri,

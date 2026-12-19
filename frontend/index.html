@@ -1,81 +1,83 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css">
-    <title>SwapX — Campus Marketplace &amp; Student Tutors</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SwapX — Campus Marketplace &amp; Student Tutors</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    .hero { padding: 56px 20px 40px; max-width: 1100px; margin: 0 auto; text-align: center; }
+    .hero h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; letter-spacing: -0.03em; margin: 12px 0; }
+    .hero p { max-width: 640px; margin: 0 auto 24px; color: var(--text-muted); font-size: 1.05rem; }
+    .role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; max-width: 900px; margin: 36px auto 0; text-align: left; }
+    .role-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; transition: border-color 0.15s, transform 0.15s; display: flex; flex-direction: column; gap: 8px; color: var(--text); }
+    .role-card:hover { border-color: var(--primary); transform: translateY(-2px); text-decoration: none; }
+    .role-icon { width: 42px; height: 42px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; font-size: 1.15rem; }
+    .features { max-width: 1100px; margin: 20px auto 56px; padding: 0 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  </style>
 </head>
-<body class="landing-body">
-    <header class="landing-nav">
-        <div class="logo" style="cursor:default;"><i class="fa-solid fa-right-left"></i> SwapX</div>
-        <div class="landing-nav-actions">
-            <a class="btn btn-outline btn-sm landing-nav-link" href="login.html?role=buyer">Log in</a>
-            <a class="btn btn-secondary btn-sm" href="signup.html?role=buyer">Get Started</a>
-        </div>
-    </header>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark"><i class="fa-solid fa-repeat"></i></span>
+        <span>SwapX</span>
+      </a>
+      <div class="nav-actions">
+        <button class="icon-btn" type="button" onclick="SwapX.toggleTheme()" aria-label="Toggle theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+        <a class="btn btn-outline btn-sm" href="login.html">Log in</a>
+        <a class="btn btn-primary btn-sm" href="signup.html">Get Started</a>
+      </div>
+    </div>
+  </header>
 
-    <main class="landing-main">
-        <section class="landing-box wide-landing">
-            <span class="landing-pill"><i class="fa-solid fa-graduation-cap"></i> Verified Campus Student Network</span>
-            <h1>Trade Campus Gear. Learn From Peers.</h1>
-            <p class="tagline">
-                SwapX is your university's trusted student-to-student marketplace and offline peer tutoring hub.
-                Buy textbooks, lab tools, and tech—or book in-person study sessions with SwapX Tokens.
-            </p>
+  <main>
+    <section class="hero">
+      <span class="badge badge-primary">KLE Tech Campus Marketplace</span>
+      <h1>Buy, Sell, Negotiate &amp; Learn on Campus</h1>
+      <p>Trade textbooks, electronics, and lab gear with verified students using SwapX Tokens (JPVM), direct UPI QR, or Cash on Delivery—plus book offline student tutors.</p>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <a class="btn btn-primary" href="market.html"><i class="fa-solid fa-store"></i> Open Marketplace</a>
+        <a class="btn btn-outline" href="signup.html"><i class="fa-solid fa-user-plus"></i> Create Student Account</a>
+      </div>
 
-            <p class="choose-label">Choose how you want to continue</p>
-            <div class="role-grid three-roles">
-                <a class="role-card" href="login.html?role=buyer">
-                    <i class="fa-solid fa-bag-shopping"></i>
-                    <h3>Buyer</h3>
-                    <p>Browse campus listings, manage your single-seller cart, and pay with Tokens, UPI, or COD.</p>
-                </a>
-                <a class="role-card" href="login.html?role=seller">
-                    <i class="fa-solid fa-store"></i>
-                    <h3>Seller</h3>
-                    <p>List textbooks, electronics, and drafters, track stock, and receive direct UPI or token payouts.</p>
-                </a>
-                <a class="role-card" href="login.html?role=tutor">
-                    <i class="fa-solid fa-chalkboard-user"></i>
-                    <h3>Tutor</h3>
-                    <p>Teach peers offline on campus, publish PDF study notes, and earn tokens per session.</p>
-                </a>
-            </div>
+      <div class="role-grid">
+        <a class="role-card" href="login.html?role=buyer">
+          <div class="role-icon"><i class="fa-solid fa-bag-shopping"></i></div>
+          <h3 style="margin:6px 0 0;">Buyer</h3>
+          <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">Browse listings, submit price offers, and pay with Tokens, UPI, or COD.</p>
+        </a>
+        <a class="role-card" href="login.html?role=seller">
+          <div class="role-icon"><i class="fa-solid fa-tags"></i></div>
+          <h3 style="margin:6px 0 0;">Seller</h3>
+          <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">List &amp; edit campus items, review incoming offers, and manage your sales.</p>
+        </a>
+        <a class="role-card" href="login.html?role=tutor">
+          <div class="role-icon"><i class="fa-solid fa-chalkboard-user"></i></div>
+          <h3 style="margin:6px 0 0;">Student Tutor</h3>
+          <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">Offer offline tutoring sessions, share PDF study notes, and earn tokens.</p>
+        </a>
+      </div>
+    </section>
 
-            <div class="landing-features">
-                <div class="feature-item">
-                    <i class="fa-solid fa-coins"></i>
-                    <div>
-                        <strong>SwapX Token Wallet</strong>
-                        <span>Instant zero-fee campus transfers &amp; tutoring payments.</span>
-                    </div>
-                </div>
-                <div class="feature-item">
-                    <i class="fa-solid fa-qrcode"></i>
-                    <div>
-                        <strong>Direct UPI &amp; COD</strong>
-                        <span>Pay sellers directly via dynamic UPI QR or Cash on Delivery.</span>
-                    </div>
-                </div>
-                <div class="feature-item">
-                    <i class="fa-solid fa-file-pdf"></i>
-                    <div>
-                        <strong>Offline Tutors &amp; Notes</strong>
-                        <span>Verified student tutors, campus slots, and downloadable PDF notes.</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-    </main>
+    <section class="features">
+      <div class="card">
+        <h4 style="margin:0 0 6px;"><i class="fa-solid fa-coins" style="color:var(--success)"></i> JPVM Token Wallet</h4>
+        <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">Start with 50 starter tokens, top up at ₹1 = 1 Token, and track every verified ledger entry.</p>
+      </div>
+      <div class="card">
+        <h4 style="margin:0 0 6px;"><i class="fa-solid fa-handshake" style="color:var(--primary)"></i> Fair Price Negotiation</h4>
+        <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">Propose an offer directly on any product; accepted prices carry straight into checkout.</p>
+      </div>
+      <div class="card">
+        <h4 style="margin:0 0 6px;"><i class="fa-solid fa-qrcode" style="color:var(--info)"></i> Independent UPI &amp; COD</h4>
+        <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">Pay sellers directly via generated UPI QR codes or Cash on Delivery during campus handover.</p>
+      </div>
+    </section>
+  </main>
 
-    <footer class="landing-footer">
-        <span>&copy; 2026 SwapX Campus Marketplace &amp; Student Tutors</span>
-        <span>Built for verified university students</span>
-    </footer>
+  <script src="js/api.js"></script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const { pool, withTransaction } = require('../../config/db');
 const { signAuthToken } = require('../../middleware/authMiddleware');
+const { safeDeleteLocalFile, recordFileMetadata } = require('../../middleware/uploadMiddleware');
 const { EMAIL_REGEX, USN_REGEX, UPI_REGEX } = require('../../utils/validationUtils');
 const { grantStarterTokensOnce } = require('../wallet/walletService');
 
@@ -54,6 +55,7 @@ function publicUser(u, sellerProfile = null) {
     isTutor: Boolean(u.is_tutor),
     isAdmin: Boolean(u.is_admin),
     upiId: (sellerProfile && sellerProfile.upi_id) || u.upi_id || null,
+    profileImage: u.profile_image || null,
     trustScore: Number(u.trust_score || 0),
     sellerProfile: sellerProfile || null
   };
@@ -190,7 +192,12 @@ async function login(req, res) {
     const sellerProfile = sellerRows[0] || null;
 
     let hasRole = true;
-    if (role === 'seller') hasRole = Boolean(u.is_seller && sellerProfile);
+    if (role === 'admin') {
+      if (!u.is_admin) {
+        return res.status(403).json({ success: false, error: 'Administrator access required.' });
+      }
+      hasRole = true;
+    } else if (role === 'seller') hasRole = Boolean(u.is_seller && sellerProfile);
     else if (role === 'tutor') hasRole = Boolean(u.is_tutor);
     else if (role === 'buyer') hasRole = Boolean(u.is_buyer);
 
@@ -314,9 +321,97 @@ async function addRole(req, res) {
   }
 }
 
+async function updateProfileImage(req, res) {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, error: 'Please select a JPG, PNG, or WebP image file.' });
+    }
+
+    const fileUrl = `/uploads/profiles/${req.file.filename}`;
+    const [existingRows] = await pool.execute('SELECT profile_image FROM users WHERE usn = ? LIMIT 1', [req.user.usn]);
+    const oldImage = existingRows[0]?.profile_image || null;
+
+    await withTransaction(async (conn) => {
+      await conn.execute('UPDATE users SET profile_image = ? WHERE usn = ?', [fileUrl, req.user.usn]);
+      await recordFileMetadata(conn, {
+        ownerUsn: req.user.usn,
+        entityType: 'PROFILE_IMAGE',
+        entityId: req.user.id,
+        storageKey: `profiles/${req.file.filename}`,
+        fileUrl,
+        mimeType: req.file.mimetype,
+        fileSize: req.file.size
+      });
+    });
+
+    if (oldImage && oldImage !== fileUrl) {
+      await safeDeleteLocalFile(oldImage);
+    }
+
+    const [rows] = await pool.execute('SELECT * FROM users WHERE usn = ?', [req.user.usn]);
+    const [sellerRows] = await pool.execute('SELECT * FROM seller_profiles WHERE usn = ?', [req.user.usn]);
+    return res.json({
+      success: true,
+      profileImage: fileUrl,
+      user: publicUser(rows[0], sellerRows[0] || null)
+    });
+  } catch (e) {
+    if (req.file) {
+      await safeDeleteLocalFile(`/uploads/profiles/${req.file.filename}`);
+    }
+    console.error('Profile image upload error:', e);
+    return res.status(500).json({ success: false, error: 'Failed to update profile picture' });
+  }
+}
+
+async function removeProfileImage(req, res) {
+  try {
+    const [existingRows] = await pool.execute('SELECT profile_image FROM users WHERE usn = ? LIMIT 1', [req.user.usn]);
+    const oldImage = existingRows[0]?.profile_image || null;
+
+    await pool.execute('UPDATE users SET profile_image = NULL WHERE usn = ?', [req.user.usn]);
+    if (oldImage) {
+      await safeDeleteLocalFile(oldImage);
+    }
+
+    const [rows] = await pool.execute('SELECT * FROM users WHERE usn = ?', [req.user.usn]);
+    const [sellerRows] = await pool.execute('SELECT * FROM seller_profiles WHERE usn = ?', [req.user.usn]);
+    return res.json({
+      success: true,
+      profileImage: null,
+      user: publicUser(rows[0], sellerRows[0] || null)
+    });
+  } catch (e) {
+    console.error('Remove profile image error:', e);
+    return res.status(500).json({ success: false, error: 'Failed to remove profile picture' });
+  }
+}
+
+async function changePassword(req, res) {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (!currentPassword || !newPassword || String(newPassword).length < 8) {
+      return res.status(400).json({ success: false, error: 'Current password and a new password (min 8 chars) are required' });
+    }
+    const [rows] = await pool.execute('SELECT password_hash FROM users WHERE usn = ? LIMIT 1', [req.user.usn]);
+    if (!rows.length || !(await bcrypt.compare(String(currentPassword), rows[0].password_hash))) {
+      return res.status(401).json({ success: false, error: 'Current password is incorrect' });
+    }
+    const newHash = await bcrypt.hash(String(newPassword), 10);
+    await pool.execute('UPDATE users SET password_hash = ? WHERE usn = ?', [newHash, req.user.usn]);
+    return res.json({ success: true, message: 'Password updated successfully' });
+  } catch (e) {
+    console.error('Change password error:', e);
+    return res.status(500).json({ success: false, error: 'Failed to update password' });
+  }
+}
+
 module.exports = {
   signup,
   login,
   getMe,
-  addRole
+  addRole,
+  updateProfileImage,
+  removeProfileImage,
+  changePassword
 };

@@ -1,34 +1,70 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css">
-    <title>Log in — SwapX</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — SwapX</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    .auth-wrap { min-height: calc(100vh - var(--nav-h)); display: grid; place-items: center; padding: 24px 16px; }
+    .auth-card { width: 100%; max-width: 430px; }
+    .role-pills { display: flex; gap: 6px; margin-bottom: 16px; }
+    .role-pill { flex: 1; padding: 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); font-family: inherit; font-weight: 600; font-size: 0.84rem; color: var(--text-muted); cursor: pointer; }
+    .role-pill.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .admin-toggle-row { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; color: var(--text-muted); }
+  </style>
 </head>
 <body>
-    <section class="auth-box">
-        <div class="brandmark"><i id="roleIcon" class="fa-solid fa-bag-shopping"></i></div>
-        <h1 id="roleTitle">Buyer login</h1>
-        <p class="tagline">Sign in with your college email and password.</p>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark"><i class="fa-solid fa-repeat"></i></span>
+        <span>SwapX</span>
+      </a>
+      <button class="icon-btn" type="button" onclick="SwapX.toggleTheme()" aria-label="Toggle theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+    </div>
+  </header>
 
-        <div class="form-group"><label for="loginEmail">College email</label>
-            <input type="email" id="loginEmail" placeholder="e.g. 01fe25bcs123@kletech.ac.in" autocomplete="email"></div>
-        <div class="form-group"><label for="loginPass">Password</label>
-            <input type="password" id="loginPass" placeholder="Password" autocomplete="current-password"></div>
+  <main class="auth-wrap">
+    <div class="card auth-card">
+      <h1 id="loginTitle" class="page-title" style="font-size:1.35rem;">Student Login</h1>
+      <p id="loginSubtitle" class="page-subtitle" style="margin-bottom:16px;">Sign in with your @kletech.ac.in email</p>
 
-        <p class="form-error" id="formError"></p>
-        <button class="btn btn-primary" id="loginBtn" onclick="handleLogin()">Log in</button>
+      <div id="rolePills" class="role-pills">
+        <button type="button" class="role-pill active" data-role="buyer">Buyer</button>
+        <button type="button" class="role-pill" data-role="seller">Seller</button>
+        <button type="button" class="role-pill" data-role="tutor">Tutor</button>
+      </div>
 
-        <p class="switch-row">New here? <a id="signupLink" href="signup.html">Create an account</a></p>
-        <p class="switch-row" id="otherRolesRow"></p>
-        <p class="switch-row"><a href="index.html"><i class="fa-solid fa-arrow-left"></i> Back</a></p>
-    </section>
-    <script src="auth.js"></script>
-    <script>initLogin();</script>
+      <form id="loginForm" class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="emailInput" id="emailLabel">College Email</label>
+          <input id="emailInput" class="form-control" type="text" placeholder="you@kletech.ac.in" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="passwordInput">Password</label>
+          <input id="passwordInput" class="form-control" type="password" placeholder="Enter your password" required autocomplete="current-password">
+        </div>
+        <div id="loginError" class="form-error hidden"></div>
+        <button id="loginSubmitBtn" class="btn btn-primary btn-block" type="submit">Log in</button>
+      </form>
+
+      <p id="signupLinkRow" style="margin:14px 0 0; font-size:0.88rem; color:var(--text-muted); text-align:center;">
+        New to SwapX? <a id="signupLink" href="signup.html">Create an account</a>
+      </p>
+
+      <div class="admin-toggle-row">
+        <span id="adminHint">Platform administration</span>
+        <button id="toggleAdminBtn" type="button" class="btn btn-ghost btn-sm" style="padding:4px 8px; font-size:0.8rem;">
+          <i class="fa-solid fa-shield-halved"></i> Login as Admin
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
 </body>
 </html>

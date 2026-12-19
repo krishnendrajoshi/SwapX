@@ -15,7 +15,8 @@ router.get('/config', (req, res) => {
       maxPurchaseInr: jpvm.maxPurchaseInr,
       starterGrantTokens,
       gatewayProvider: gateway.provider,
-      gatewayConfigured: gateway.isConfigured()
+      gatewayConfigured: gateway.isConfigured(),
+      demoModeEnabled: jpvm.demoPurchasesEnabled
     }
   });
 });
@@ -31,6 +32,18 @@ router.post('/purchase', async (req, res, next) => {
       ipAddress: req.ip
     });
     res.status(201).json({ success: true, data });
+  } catch (err) { next(err); }
+});
+
+router.post('/demo-purchase', async (req, res, next) => {
+  try {
+    const data = await jpvmService.demoTokenPurchase({
+      usn: req.user.usn,
+      moneyAmount: req.body.moneyAmount,
+      idempotencyKey: req.body.idempotencyKey || req.headers['x-idempotency-key'],
+      ipAddress: req.ip
+    });
+    res.status(data.idempotentReplay ? 200 : 201).json({ success: true, data });
   } catch (err) { next(err); }
 });
 

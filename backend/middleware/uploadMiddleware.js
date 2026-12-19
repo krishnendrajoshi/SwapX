@@ -9,8 +9,9 @@ const uploadsBaseDir = path.join(backendRoot, 'uploads');
 const imagesDir = path.join(uploadsBaseDir, 'images');
 const pdfsDir = path.join(uploadsBaseDir, 'pdfs');
 const notesDir = path.join(uploadsBaseDir, 'notes');
+const profilesDir = path.join(uploadsBaseDir, 'profiles');
 
-[imagesDir, pdfsDir, notesDir].forEach((dir) => fs.mkdirSync(dir, { recursive: true }));
+[imagesDir, pdfsDir, notesDir, profilesDir].forEach((dir) => fs.mkdirSync(dir, { recursive: true }));
 
 const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const ALLOWED_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
@@ -59,7 +60,7 @@ const productFileFilter = (req, file, cb) => {
 const productUploadMulter = multer({
   storage: productStorage,
   fileFilter: productFileFilter,
-  limits: { fileSize: MAX_IMAGE_BYTES }
+  limits: { fileSize: MAX_PDF_BYTES }
 }).fields([
   { name: 'image', maxCount: 1 },
   { name: 'notesPdf', maxCount: 1 }
@@ -93,6 +94,35 @@ const noteUploadMulter = multer({
 
 const uploadTutorNotePdf = (req, res, next) => {
   noteUploadMulter(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ success: false, error: err.message });
+    }
+    return next();
+  });
+};
+
+const profileStorage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, profilesDir),
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    cb(null, makeSafeFilename(file.originalname, ext));
+  }
+});
+
+const profileUploadMulter = multer({
+  storage: profileStorage,
+  fileFilter: (req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    if (ALLOWED_IMAGE_MIMES.has(file.mimetype) && ALLOWED_IMAGE_EXTS.has(ext)) {
+      return cb(null, true);
+    }
+    return cb(new Error('Invalid profile image type. Allowed: JPG, JPEG, PNG, WEBP.'));
+  },
+  limits: { fileSize: MAX_IMAGE_BYTES }
+}).single('profileImage');
+
+const uploadProfileImage = (req, res, next) => {
+  profileUploadMulter(req, res, (err) => {
     if (err) {
       return res.status(400).json({ success: false, error: err.message });
     }
@@ -146,8 +176,10 @@ module.exports = {
   imagesDir,
   pdfsDir,
   notesDir,
+  profilesDir,
   uploadProductFiles,
   uploadTutorNotePdf,
+  uploadProfileImage,
   safeDeleteLocalFile,
   recordFileMetadata
 };

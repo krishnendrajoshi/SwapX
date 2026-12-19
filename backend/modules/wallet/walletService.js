@@ -59,13 +59,23 @@ async function grantStarterTokensOnce(conn, usn) {
 async function getWalletBalance(usn) {
   const pool = getPool();
   await ensureWalletExists(pool, usn);
-  const [rows] = await pool.execute(
+  let [rows] = await pool.execute(
     `SELECT wallet_id, usn, available_balance, locked_balance, starter_grant_claimed, created_at, updated_at
      FROM jpvm_wallets WHERE usn = ?`,
     [usn]
   );
   if (!rows.length) {
     throw new AppError('Wallet not found', 404);
+  }
+  if (!rows[0].starter_grant_claimed) {
+    const granted = await withTransaction((conn) => grantStarterTokensOnce(conn, usn));
+    if (granted) {
+      [rows] = await pool.execute(
+        `SELECT wallet_id, usn, available_balance, locked_balance, starter_grant_claimed, created_at, updated_at
+         FROM jpvm_wallets WHERE usn = ?`,
+        [usn]
+      );
+    }
   }
   return rows[0];
 }

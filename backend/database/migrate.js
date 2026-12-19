@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
+const bcrypt = require('bcryptjs');
 require('dotenv').config({ path: path.resolve(__dirname, '..', '..', '.env') });
 
 async function migrate() {
@@ -51,6 +52,7 @@ async function migrate() {
       const alterations = [];
       if (!colSet.has('is_tutor')) alterations.push(`ADD COLUMN is_tutor TINYINT(1) NOT NULL DEFAULT 0 AFTER is_seller`);
       if (!colSet.has('is_admin')) alterations.push(`ADD COLUMN is_admin TINYINT(1) NOT NULL DEFAULT 0 AFTER is_tutor`);
+      if (!colSet.has('profile_image')) alterations.push(`ADD COLUMN profile_image VARCHAR(255) NULL AFTER upi_id`);
       if (!colSet.has('trust_score')) alterations.push(`ADD COLUMN trust_score INT NOT NULL DEFAULT 0 AFTER upi_id`);
       if (!colSet.has('is_active')) alterations.push(`ADD COLUMN is_active TINYINT(1) NOT NULL DEFAULT 1 AFTER trust_score`);
       if (!colSet.has('updated_at')) alterations.push(`ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP AFTER created_at`);
@@ -71,6 +73,49 @@ async function migrate() {
     schemaSql = schemaSql.replace(/CREATE DATABASE IF NOT EXISTS swapx[\s\S]*?USE swapx;/i, '');
     await conn.query(schemaSql);
     console.log('Unified schema applied.');
+
+    // Incremental non-destructive upgrades for existing tables (Migration 002)
+    await conn.query(
+      `ALTER TABLE product_offers MODIFY COLUMN offer_status ENUM('PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED') NOT NULL DEFAULT 'PENDING'`
+    );
+    await conn.query(
+      `ALTER TABLE jpvm_purchases MODIFY COLUMN conversion_rate INT UNSIGNED NOT NULL DEFAULT 1`
+    );
+    await conn.query(
+      `ALTER TABLE file_uploads MODIFY COLUMN entity_type ENUM('PRODUCT_IMAGE', 'PRODUCT_PDF', 'TUTOR_NOTE', 'PROFILE_IMAGE') NOT NULL`
+    );
+
+    const [orderCols] = await conn.query(
+      `SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'orders'`,
+      [dbName]
+    );
+    const orderColSet = new Set(orderCols.map((c) => c.COLUMN_NAME));
+    if (!orderColSet.has('offer_id')) {
+      await conn.query(`ALTER TABLE orders ADD COLUMN offer_id INT NULL AFTER seller_usn`);
+      await conn.query(
+        `ALTER TABLE orders ADD CONSTRAINT fk_orders_offer FOREIGN KEY (offer_id) REFERENCES product_offers(offer_id) ON DELETE SET NULL`
+      );
+      console.log('Added orders.offer_id column.');
+    }
+
+    // Seed initial demo administrator securely if not already present
+    const adminEmail = process.env.ADMIN_EMAIL || 'admin@kletech';
+    const adminPassword = process.env.ADMIN_PASSWORD || 'Admin@123';
+    const adminUsn = 'ADMINKLETECH1';
+    const [existingAdmins] = await conn.query(
+      `SELECT usn FROM users WHERE email = ? OR usn = ? LIMIT 1`,
+      [adminEmail, adminUsn]
+    );
+    if (existingAdmins.length === 0) {
+      const adminHash = await bcrypt.hash(adminPassword, 10);
+      await conn.query(
+        `INSERT INTO users
+          (usn, email, name, semester, dept, dob, password_hash, is_buyer, is_seller, is_tutor, is_admin, trust_score, is_active)
+         VALUES (?, ?, 'SwapX Administrator', 8, 'ADMIN', '1995-01-01', ?, 0, 0, 0, 1, 100, 1)`,
+        [adminUsn, adminEmail, adminHash]
+      );
+      console.log(`Seeded initial admin account (${adminEmail}).`);
+    }
 
     // Provision wallets + 50-token starter grant for any existing users without a wallet
     const starterTokens = Number(process.env.STARTER_GRANT_TOKENS || 50);

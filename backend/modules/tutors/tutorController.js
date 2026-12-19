@@ -111,11 +111,24 @@ async function getTutorSlots(req, res, next) {
       return res.status(400).json({ success: false, error: 'Valid tutorId and YYYY-MM-DD date required' });
     }
 
+    const parsedDate = new Date(`${date}T00:00:00Z`);
+    if (isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) {
+      return res.status(400).json({ success: false, error: 'Invalid calendar date' });
+    }
+    const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const targetDayFull = dayNames[parsedDate.getUTCDay()];
+    const targetDayShort = targetDayFull.slice(0, 3);
+
     const [avail] = await pool.execute(
       `SELECT availability_id AS id, day_of_week, time_slot
        FROM tutor_availability WHERE tutor_id = ? AND is_active = 1`,
       [tutorId]
     );
+
+    const matchingAvail = avail.filter((s) => {
+      const d = String(s.day_of_week || '').trim().toLowerCase();
+      return d === targetDayFull || d === targetDayShort || d.startsWith(targetDayShort);
+    });
 
     const [booked] = await pool.execute(
       `SELECT availability_id FROM tutor_bookings
@@ -124,7 +137,7 @@ async function getTutorSlots(req, res, next) {
     );
     const bookedSet = new Set(booked.map((b) => b.availability_id));
 
-    const slots = avail.map((s) => ({
+    const slots = matchingAvail.map((s) => ({
       ...s,
       isBooked: bookedSet.has(s.id)
     }));
@@ -478,11 +491,22 @@ async function updateTutorProfile(req, res, next) {
       if (!rows.length) throw new AppError('Tutor listing not found', 404);
       const tutorId = rows[0].tutor_id;
 
+      const duration = b.session_duration_minutes !== undefined ? Number(b.session_duration_minutes) : null;
       await conn.execute(
         `UPDATE tutor_listings
-         SET subjects = ?, bio = ?, experience = ?, preferred_location = ?, tokens_per_session = ?
+         SET subjects = ?, bio = ?, experience = ?, preferred_location = ?,
+             session_duration_minutes = COALESCE(?, session_duration_minutes),
+             tokens_per_session = ?
          WHERE tutor_id = ?`,
-        [JSON.stringify(subjectsArr), bio, b.experience ? String(b.experience).trim() : null, loc, tokens, tutorId]
+        [
+          JSON.stringify(subjectsArr),
+          bio,
+          b.experience ? String(b.experience).trim() : null,
+          loc,
+          duration && Number.isInteger(duration) && duration > 0 ? duration : null,
+          tokens,
+          tutorId
+        ]
       );
 
       await conn.execute(`UPDATE tutor_availability SET is_active = 0 WHERE tutor_id = ?`, [tutorId]);

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — SwapX</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark"><i class="fa-solid fa-shield-halved"></i></span>
+        <span>SwapX Admin</span>
+      </div>
+      <div class="nav-actions">
+        <span id="adminIdentity" class="badge badge-primary">Admin</span>
+        <button class="icon-btn" type="button" onclick="SwapX.toggleTheme()" aria-label="Toggle theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+        <button class="btn btn-outline btn-sm" type="button" id="adminLogoutBtn"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Administration Console</h1>
+        <p class="page-subtitle">Manage students, trust scores, JPVM wallets, transactions, disputes, and audit logs.</p>
+      </div>
+      <button class="btn btn-outline btn-sm" type="button" id="refreshAdminBtn"><i class="fa-solid fa-rotate"></i> Refresh</button>
+    </div>
+
+    <div class="stats-grid" id="adminStats">
+      <div class="stat-card"><div class="stat-label">Registered Users</div><div class="stat-value" id="statUsers">—</div></div>
+      <div class="stat-card"><div class="stat-label">Active Wallets</div><div class="stat-value" id="statWallets">—</div></div>
+      <div class="stat-card"><div class="stat-label">Open Disputes</div><div class="stat-value" id="statDisputes">—</div></div>
+      <div class="stat-card"><div class="stat-label">JPVM / UPI Records</div><div class="stat-value" id="statTx">—</div></div>
+    </div>
+
+    <div class="tabs" id="adminTabs">
+      <button class="tab-btn active" data-tab="students">Students &amp; Trust</button>
+      <button class="tab-btn" data-tab="wallets">Wallets</button>
+      <button class="tab-btn" data-tab="transactions">Transactions &amp; Payments</button>
+      <button class="tab-btn" data-tab="disputes">Disputes</button>
+      <button class="tab-btn" data-tab="logs">Audit Logs</button>
+      <button class="tab-btn" data-tab="security">Admin Password</button>
+    </div>
+
+    <section id="tabStudents"></section>
+    <section id="tabWallets" class="hidden"></section>
+    <section id="tabTransactions" class="hidden"></section>
+    <section id="tabDisputes" class="hidden"></section>
+    <section id="tabLogs" class="hidden"></section>
+    <section id="tabSecurity" class="hidden">
+      <div class="card" style="max-width:460px;">
+        <h3 style="margin:0 0 12px;">Change Admin Password</h3>
+        <form id="adminPwForm" class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="curPw">Current Password</label>
+            <input id="curPw" type="password" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="newPw">New Password (min 8 chars)</label>
+            <input id="newPw" type="password" class="form-control" minlength="8" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Update Password</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

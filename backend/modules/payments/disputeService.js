@@ -38,6 +38,16 @@ async function createDispute({ raisedByUsn, transactionId, reason, ipAddress = n
       `UPDATE jpvm_transactions SET transaction_status = 'DISPUTED' WHERE transaction_id = ?`,
       [transactionId]
     );
+    if (tx.order_id) {
+      await conn.execute(
+        `UPDATE orders SET order_status = 'DISPUTED' WHERE order_id = ?`,
+        [tx.order_id]
+      );
+      await conn.execute(
+        `UPDATE payment_records SET payment_status = 'DISPUTED' WHERE order_id = ? AND payment_method = 'JPVM'`,
+        [tx.order_id]
+      );
+    }
 
     await recordTransactionLog(conn, {
       usn: raisedByUsn,
@@ -122,6 +132,15 @@ async function resolveDispute({ adminUsn, disputeId, decision, resolutionNote, i
       [newDisputeStatus, note, adminUsn, disputeId]
     );
     await conn.execute(`UPDATE jpvm_transactions SET transaction_status = ? WHERE transaction_id = ?`, [newTxStatus, tx.transaction_id]);
+    if (tx.order_id) {
+      if (decision === 'RELEASE') {
+        await conn.execute(`UPDATE orders SET order_status = 'COMPLETED' WHERE order_id = ?`, [tx.order_id]);
+        await conn.execute(`UPDATE payment_records SET payment_status = 'COMPLETED' WHERE order_id = ? AND payment_method = 'JPVM'`, [tx.order_id]);
+      } else {
+        await conn.execute(`UPDATE orders SET order_status = 'REFUNDED', payment_status = 'REFUNDED' WHERE order_id = ?`, [tx.order_id]);
+        await conn.execute(`UPDATE payment_records SET payment_status = 'REFUNDED' WHERE order_id = ? AND payment_method = 'JPVM'`, [tx.order_id]);
+      }
+    }
 
     await recordTransactionLog(conn, {
       usn: tx.sender_usn,

@@ -34,7 +34,10 @@ function formatProduct(row) {
     title: row.product_name,
     price: Number(row.listed_price),
     description: row.product_description || '',
-    status: isActive ? 'Active' : row.product_status,
+    status: isActive
+      ? 'AVAILABLE'
+      : (row.product_status === 'AVAILABLE' && Number(row.stock ?? 0) <= 0 ? 'OUT_OF_STOCK' : row.product_status),
+    isPurchasable: isActive,
     seller_id: row.seller_usn
   };
 }
@@ -307,6 +310,20 @@ const updateProduct = async (req, res) => {
       return res.status(400).json({ success: false, error: 'Invalid update values.' });
     }
 
+    if (existing.product_status === 'RESERVED' && updatedStatus === 'AVAILABLE') {
+      const [confirmedOffers] = await pool.execute(
+        `SELECT offer_id FROM product_offers WHERE product_id = ? AND offer_status = 'CONFIRMED' LIMIT 1`,
+        [productId]
+      );
+      if (confirmedOffers.length > 0) {
+        await cleanupRequestFiles(req.files);
+        return res.status(409).json({
+          success: false,
+          error: 'Cannot mark product AVAILABLE while an accepted offer is awaiting checkout.'
+        });
+      }
+    }
+
     const updatedDescription = rawDesc !== undefined
       ? (typeof rawDesc === 'string' && rawDesc.trim() !== '' ? rawDesc.trim() : null)
       : existing.product_description;
@@ -315,40 +332,42 @@ const updateProduct = async (req, res) => {
     const updatedImageUrl = newImageUrl !== null ? newImageUrl : existing.image_url;
     const updatedPdfUrl = newPdfUrl !== null ? newPdfUrl : existing.notes_pdf_url;
 
-    await pool.execute(
-      `UPDATE products
-       SET product_name = ?, category = ?, product_type = ?, listed_price = ?, stock = ?,
-           product_status = ?, product_description = ?, image_url = ?, notes_pdf_url = ?
-       WHERE product_id = ? AND seller_usn = ?`,
-      [
-        updatedName, updatedCategory, updatedType, updatedPrice, updatedStock,
-        updatedStatus, updatedDescription, updatedImageUrl, updatedPdfUrl,
-        productId, req.user.usn
-      ]
-    );
+    await withTransaction(async (conn) => {
+      await conn.execute(
+        `UPDATE products
+         SET product_name = ?, category = ?, product_type = ?, listed_price = ?, stock = ?,
+             product_status = ?, product_description = ?, image_url = ?, notes_pdf_url = ?
+         WHERE product_id = ? AND seller_usn = ?`,
+        [
+          updatedName, updatedCategory, updatedType, updatedPrice, updatedStock,
+          updatedStatus, updatedDescription, updatedImageUrl, updatedPdfUrl,
+          productId, req.user.usn
+        ]
+      );
 
-    if (imageFile) {
-      await recordFileMetadata(pool, {
-        ownerUsn: req.user.usn,
-        entityType: 'PRODUCT_IMAGE',
-        entityId: productId,
-        storageKey: `images/${imageFile.filename}`,
-        fileUrl: newImageUrl,
-        mimeType: imageFile.mimetype,
-        fileSize: imageFile.size
-      });
-    }
-    if (pdfFile) {
-      await recordFileMetadata(pool, {
-        ownerUsn: req.user.usn,
-        entityType: 'PRODUCT_PDF',
-        entityId: productId,
-        storageKey: `pdfs/${pdfFile.filename}`,
-        fileUrl: newPdfUrl,
-        mimeType: pdfFile.mimetype,
-        fileSize: pdfFile.size
-      });
-    }
+      if (imageFile) {
+        await recordFileMetadata(conn, {
+          ownerUsn: req.user.usn,
+          entityType: 'PRODUCT_IMAGE',
+          entityId: productId,
+          storageKey: `images/${imageFile.filename}`,
+          fileUrl: newImageUrl,
+          mimeType: imageFile.mimetype,
+          fileSize: imageFile.size
+        });
+      }
+      if (pdfFile) {
+        await recordFileMetadata(conn, {
+          ownerUsn: req.user.usn,
+          entityType: 'PRODUCT_PDF',
+          entityId: productId,
+          storageKey: `pdfs/${pdfFile.filename}`,
+          fileUrl: newPdfUrl,
+          mimeType: pdfFile.mimetype,
+          fileSize: pdfFile.size
+        });
+      }
+    });
 
     if (newImageUrl && existing.image_url) await safeDeleteLocalFile(existing.image_url);
     if (newPdfUrl && existing.notes_pdf_url) await safeDeleteLocalFile(existing.notes_pdf_url);

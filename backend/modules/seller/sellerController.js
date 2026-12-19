@@ -110,7 +110,10 @@ async function getSellerOrders(req, res, next) {
       const orderIds = orders.map((o) => o.order_id);
       const placeholders = orderIds.map(() => '?').join(',');
       const [items] = await pool.execute(
-        `SELECT * FROM order_items WHERE order_id IN (${placeholders})`,
+        `SELECT oi.*, p.image_url
+         FROM order_items oi
+         LEFT JOIN products p ON p.product_id = oi.product_id
+         WHERE oi.order_id IN (${placeholders})`,
         orderIds
       );
       const itemMap = new Map();
