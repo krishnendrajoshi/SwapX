@@ -52,13 +52,13 @@ async function buildOfferCheckoutData(connOrPool, buyerUsn, offerId) {
     totalAmount: agreedPrice,
     items: [
       {
-        product_id: offer.product_id,
-        product_name: offer.product_name,
-        listed_price: agreedPrice,
-        original_price: Number(offer.listed_price),
+        productId: offer.product_id,
+        title: offer.product_name,
+        price: agreedPrice,
+        originalPrice: Number(offer.listed_price),
         quantity: 1,
         subtotal: agreedPrice,
-        image_url: offer.image_url || null
+        imageUrl: offer.image_url || null
       }
     ]
   };

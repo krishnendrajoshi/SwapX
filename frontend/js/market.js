@@ -120,7 +120,7 @@
   async function refreshNavCart() {
     try {
       const c = await api('/api/cart');
-      const count = (c.items || []).reduce((sum, it) => sum + Number(it.quantity || 1), 0);
+      const count = Number(c.itemCount ?? (c.items || []).reduce((sum, it) => sum + Number(it.quantity || 1), 0));
       const badge = document.getElementById('cartBadge');
       badge.textContent = count;
       badge.classList.toggle('hidden', count <= 0);
@@ -399,29 +399,34 @@
         <div class="split-sidebar">
           <div class="list-stack">
             ${cart.items
-              .map(
-                (it) => `
+              .map((it) => {
+                const qty = Number(it.quantity);
+                const stock = Number(it.stock || 0);
+                const disableMinus = qty <= 1 ? 'disabled' : '';
+                const disablePlus = stock > 0 && qty >= stock ? 'disabled' : '';
+                return `
               <div class="list-item">
                 <div style="display:flex; align-items:center; gap:12px;">
-                  <img src="${it.image_url ? escapeHtml(it.image_url) : 'favicon.svg'}" class="table-thumb" alt="" onerror="this.src='favicon.svg'">
+                  <img src="${it.imageUrl ? escapeHtml(it.imageUrl) : 'favicon.svg'}" class="table-thumb" alt="${escapeHtml(it.title)}" onerror="this.src='favicon.svg'">
                   <div>
-                    <div style="font-weight:700;">${escapeHtml(it.product_name)}</div>
-                    <div style="font-size:0.85rem; color:var(--text-muted);">${formatInr(it.listed_price)} each</div>
+                    <div style="font-weight:700;">${escapeHtml(it.title)}</div>
+                    <div style="font-size:0.85rem; color:var(--text-muted);">${formatInr(it.price)} each · Subtotal: <strong>${formatInr(it.subtotal)}</strong></div>
                   </div>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px;">
-                  <button class="btn btn-outline btn-sm" onclick="window.__updateCartQty(${it.product_id}, ${Number(it.quantity) - 1})">-</button>
-                  <strong>${it.quantity}</strong>
-                  <button class="btn btn-outline btn-sm" onclick="window.__updateCartQty(${it.product_id}, ${Number(it.quantity) + 1})">+</button>
-                  <button class="btn btn-ghost btn-sm" onclick="window.__removeCartItem(${it.product_id})"><i class="fa-solid fa-trash"></i></button>
+                  <button type="button" class="btn btn-outline btn-sm" aria-label="Decrease quantity" ${disableMinus} onclick="window.__updateCartQty(${it.productId}, ${qty - 1})">-</button>
+                  <strong>${qty}</strong>
+                  <button type="button" class="btn btn-outline btn-sm" aria-label="Increase quantity" ${disablePlus} onclick="window.__updateCartQty(${it.productId}, ${qty + 1})">+</button>
+                  <button type="button" class="btn btn-ghost btn-sm" aria-label="Remove item" onclick="window.__removeCartItem(${it.productId})"><i class="fa-solid fa-trash"></i></button>
                 </div>
-              </div>`
-              )
+              </div>`;
+              })
               .join('')}
           </div>
           <div class="card">
             <h3 style="margin:0 0 10px;">Order Summary</h3>
             <p style="margin:0 0 6px; color:var(--text-muted); font-size:0.9rem;">Seller: <strong>${escapeHtml(cart.sellerName)}</strong></p>
+            <p style="margin:0 0 6px; color:var(--text-muted); font-size:0.9rem;">Total Quantity: <strong>${escapeHtml(cart.itemCount)}</strong></p>
             <p style="margin:0 0 16px; font-size:1.35rem; font-weight:800;">Total: ${formatInr(cart.totalAmount)}</p>
             <button class="btn btn-primary btn-block" id="proceedCheckoutBtn">Proceed to Checkout</button>
           </div>
@@ -516,11 +521,11 @@
                 .map(
                   (it) => `
                 <div style="display:flex; justify-content:space-between; gap:10px; font-size:0.9rem;">
-                  <span>${escapeHtml(it.product_name)} × ${it.quantity}</span>
+                  <span>${escapeHtml(it.title)} × ${it.quantity}</span>
                   <span>
                     ${
-                      it.original_price && Number(it.original_price) !== Number(it.listed_price)
-                        ? `<s style="color:var(--text-muted); font-size:0.82rem;">${formatInr(it.original_price)}</s> `
+                      it.originalPrice && Number(it.originalPrice) !== Number(it.price)
+                        ? `<s style="color:var(--text-muted); font-size:0.82rem;">${formatInr(it.originalPrice)}</s> `
                         : ''
                     }
                     <strong>${formatInr(it.subtotal)}</strong>
@@ -1472,17 +1477,25 @@
               ${!currentUser.isSeller ? '<a href="signup.html?role=seller" class="btn btn-outline btn-sm">Become a Seller</a>' : '<span class="badge badge-success">Seller Active</span>'}
               ${!currentUser.isTutor ? '<a href="signup.html?role=tutor" class="btn btn-outline btn-sm">Become a Tutor</a>' : '<span class="badge badge-success">Tutor Active</span>'}
             </div>
-            <form id="userPwForm" class="form-grid">
-              <div class="form-group">
-                <label class="form-label" for="uCurPw">Current Password</label>
-                <input id="uCurPw" type="password" class="form-control" required>
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="uNewPw">New Password (min 8 chars)</label>
-                <input id="uNewPw" type="password" class="form-control" minlength="8" required>
-              </div>
-              <button type="submit" class="btn btn-outline btn-sm" style="width:fit-content;">Change Password</button>
-            </form>
+            <div style="margin-bottom:12px;">
+              <button type="button" class="btn btn-outline btn-sm" id="togglePwBtn" aria-expanded="false" aria-controls="pwCollapseSection">
+                <i class="fa-solid fa-key"></i> Change Password
+              </button>
+            </div>
+            <div id="pwCollapseSection" class="hidden" style="border-top:1px solid var(--border); padding-top:14px;">
+              <form id="userPwForm" class="form-grid">
+                <div class="form-group">
+                  <label class="form-label" for="uCurPw">Current Password</label>
+                  <input id="uCurPw" type="password" class="form-control" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="uNewPw">New Password (min 8 chars)</label>
+                  <input id="uNewPw" type="password" class="form-control" minlength="8" required>
+                </div>
+                <div id="userPwError" class="badge badge-danger hidden" style="padding:8px 10px; text-transform:none;"></div>
+                <button type="submit" class="btn btn-primary btn-sm" style="width:fit-content;">Update Password</button>
+              </form>
+            </div>
           </div>
         </div>
 
@@ -1556,17 +1569,38 @@
         });
       }
 
+      const togglePwBtn = document.getElementById('togglePwBtn');
+      const pwCollapseSection = document.getElementById('pwCollapseSection');
+      const userPwError = document.getElementById('userPwError');
+
+      togglePwBtn.addEventListener('click', () => {
+        const isHidden = pwCollapseSection.classList.toggle('hidden');
+        togglePwBtn.setAttribute('aria-expanded', String(!isHidden));
+        if (!isHidden) {
+          userPwError.classList.add('hidden');
+          userPwError.textContent = '';
+          document.getElementById('uCurPw').focus();
+        }
+      });
+
       document.getElementById('userPwForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        userPwError.classList.add('hidden');
+        userPwError.textContent = '';
         try {
-          await api('/api/me/password', 'PUT', {
+          const res = await api('/api/me/password', 'PUT', {
             currentPassword: document.getElementById('uCurPw').value,
             newPassword: document.getElementById('uNewPw').value
           });
-          showToast('Password updated.', 'success');
+          showToast(res.message || 'Password updated.', 'success');
           e.target.reset();
+          pwCollapseSection.classList.add('hidden');
+          togglePwBtn.setAttribute('aria-expanded', 'false');
         } catch (err) {
-          showToast(err.message, 'error');
+          const msg = err.message || 'Failed to update password';
+          userPwError.textContent = msg;
+          userPwError.classList.remove('hidden');
+          showToast(msg, 'error');
         }
       });
     } catch (err) {
@@ -1658,6 +1692,7 @@
   document.getElementById('clearCartBtn').addEventListener('click', async () => {
     try {
       await api('/api/cart', 'DELETE');
+      showToast('Cart cleared.', 'info');
       await Promise.all([loadCart(), refreshNavCart()]);
     } catch (err) {
       showToast(err.message, 'error');

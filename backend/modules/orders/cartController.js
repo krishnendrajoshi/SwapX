@@ -149,23 +149,32 @@ async function updateCartItem(req, res, next) {
     const buyerUsn = req.user.usn;
     const productId = Number(req.params.productId);
     const quantity = Number(req.body.quantity);
-    if (!Number.isInteger(productId) || productId <= 0 || !Number.isInteger(quantity)) {
-      return res.status(400).json({ success: false, error: 'Invalid productId or quantity' });
+    if (!Number.isInteger(productId) || productId <= 0 || !Number.isInteger(quantity) || quantity < 1) {
+      return res.status(400).json({ success: false, error: 'Invalid productId or quantity (must be >= 1)' });
     }
 
     const cart = await withTransaction(async (conn) => {
-      if (quantity <= 0) {
-        await conn.execute(`DELETE FROM cart_items WHERE buyer_usn = ? AND product_id = ?`, [buyerUsn, productId]);
-      } else {
-        const [prodRows] = await conn.execute(`SELECT stock FROM products WHERE product_id = ?`, [productId]);
-        if (!prodRows.length) throw new AppError('Product not found', 404);
-        if (quantity > Number(prodRows[0].stock)) {
-          throw new AppError(`Only ${prodRows[0].stock} available in stock`, 400);
-        }
-        await conn.execute(
-          `UPDATE cart_items SET quantity = ? WHERE buyer_usn = ? AND product_id = ?`,
-          [quantity, buyerUsn, productId]
-        );
+      const [prodRows] = await conn.execute(
+        `SELECT stock, product_status, moderation_status FROM products WHERE product_id = ? FOR UPDATE`,
+        [productId]
+      );
+      if (!prodRows.length) throw new AppError('Product not found', 404);
+      const product = prodRows[0];
+      if ((product.moderation_status || 'ACTIVE') !== 'ACTIVE') {
+        throw new AppError('This product has been hidden or removed by an administrator and cannot be purchased.', 409);
+      }
+      if (product.product_status !== 'AVAILABLE') {
+        throw new AppError('Product is no longer available', 409);
+      }
+      if (quantity > Number(product.stock)) {
+        throw new AppError(`Only ${product.stock} available in stock`, 400);
+      }
+      const [upd] = await conn.execute(
+        `UPDATE cart_items SET quantity = ? WHERE buyer_usn = ? AND product_id = ?`,
+        [quantity, buyerUsn, productId]
+      );
+      if (!upd.affectedRows) {
+        throw new AppError('Item not found in cart', 404);
       }
       return buildCartResponse(buyerUsn, conn);
     });
@@ -179,6 +188,9 @@ async function updateCartItem(req, res, next) {
 async function removeCartItem(req, res, next) {
   try {
     const productId = Number(req.params.productId);
+    if (!Number.isInteger(productId) || productId <= 0) {
+      return res.status(400).json({ success: false, error: 'Invalid productId' });
+    }
     await pool.execute(`DELETE FROM cart_items WHERE buyer_usn = ? AND product_id = ?`, [req.user.usn, productId]);
     const cart = await buildCartResponse(req.user.usn);
     return res.json({ success: true, ...cart });
