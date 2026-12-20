@@ -34,6 +34,9 @@ const submitOffer = async (req, res, next) => {
     if (productRows.length === 0) return res.status(404).json({ error: 'Product not found.' });
 
     const product = productRows[0];
+    if ((product.moderation_status || 'ACTIVE') !== 'ACTIVE') {
+      return res.status(409).json({ error: 'This product has been hidden or removed by an administrator.' });
+    }
     if (product.product_status !== 'AVAILABLE' || Number(product.stock) < 1) {
       return res.status(400).json({ error: `Cannot place offer. Product is currently ${product.product_status}.` });
     }
@@ -74,6 +77,9 @@ const directBuy = async (req, res, next) => {
       if (productRows.length === 0) throw new AppError('Product not found.', 404);
 
       const product = productRows[0];
+      if ((product.moderation_status || 'ACTIVE') !== 'ACTIVE') {
+        throw new AppError('This product has been hidden or removed by an administrator.', 409);
+      }
       if (product.product_status !== 'AVAILABLE' || Number(product.stock) < 1) {
         throw new AppError(`Product is already ${product.product_status}.`, 409);
       }
@@ -204,6 +210,9 @@ const acceptOffer = async (req, res, next) => {
       if (productRows.length === 0) throw new AppError('Associated product not found.', 404);
 
       const product = productRows[0];
+      if ((product.moderation_status || 'ACTIVE') !== 'ACTIVE') {
+        throw new AppError('This product has been hidden or removed by an administrator.', 409);
+      }
       if (product.product_status !== 'AVAILABLE') {
         throw new AppError(`Product is no longer available (${product.product_status}).`, 409);
       }

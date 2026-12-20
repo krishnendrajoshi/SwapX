@@ -1,19 +1,158 @@
 <!DOCTYPE html>
-#PushkarPyati
 <html lang="en">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Dashboard — SwapX</title>
+  <title>Admin Moderation &amp; Management — SwapX</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    .admin-shell {
+      display: grid;
+      grid-template-columns: 245px minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 22px 20px 36px;
+      width: 100%;
+    }
+    .admin-sidebar {
+      position: sticky;
+      top: calc(var(--nav-h) + 18px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .admin-sidebar-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 8px 10px 4px;
+    }
+    .admin-nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.18s var(--ease), color 0.18s var(--ease);
+    }
+    .admin-nav-btn:hover {
+      background: var(--surface-alt);
+    }
+    .admin-nav-btn.active {
+      background: var(--primary);
+      color: var(--primary-text);
+      box-shadow: var(--shadow-sm);
+    }
+    .admin-nav-btn i {
+      width: 18px;
+      text-align: center;
+    }
+    .admin-main {
+      min-width: 0;
+    }
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .toolbar-row .form-control {
+      width: auto;
+      min-width: 160px;
+      flex: 1 1 180px;
+    }
+    .toolbar-row select.form-control {
+      flex: 0 1 180px;
+    }
+    .pagination-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+    .action-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .detail-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+    .detail-box small {
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      margin-bottom: 2px;
+    }
+    .preview-frame {
+      width: 100%;
+      height: 62vh;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+    }
+    @media (max-width: 900px) {
+      .admin-shell {
+        grid-template-columns: 1fr;
+      }
+      .admin-sidebar {
+        position: static;
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .admin-sidebar-label {
+        width: 100%;
+      }
+      .admin-nav-btn {
+        width: auto;
+        flex: 1 1 auto;
+      }
+    }
+  </style>
 </head>
 
 <body>
   <header class="topbar">
-    <div class="topbar-inner">
+    <div class="topbar-inner" style="max-width:1360px;">
       <div class="brand">
         <span class="brand-mark"><i class="fa-solid fa-shield-halved"></i></span>
         <span>SwapX Admin</span>
@@ -28,70 +167,93 @@
     </div>
   </header>
 
-  <main class="container">
-    <div class="page-header">
-      <div>
-        <h1 class="page-title">Administration Console</h1>
-        <p class="page-subtitle">Manage students, trust scores, JPVM wallets, transactions, disputes, and audit logs.
-        </p>
-      </div>
-      <button class="btn btn-outline btn-sm" type="button" id="refreshAdminBtn"><i class="fa-solid fa-rotate"></i>
-        Refresh</button>
-    </div>
+  <main class="admin-shell">
+    <aside class="admin-sidebar" id="adminSidebar">
+      <div class="admin-sidebar-label">Moderation</div>
+      <button class="admin-nav-btn active" data-section="overview"><i class="fa-solid fa-chart-line"></i> Overview</button>
+      <button class="admin-nav-btn" data-section="users"><i class="fa-solid fa-users"></i> Users</button>
+      <button class="admin-nav-btn" data-section="products"><i class="fa-solid fa-box-open"></i> Products</button>
+      <button class="admin-nav-btn" data-section="orders"><i class="fa-solid fa-receipt"></i> Orders</button>
+      <button class="admin-nav-btn" data-section="tutors"><i class="fa-solid fa-chalkboard-user"></i> Tutors</button>
+      <button class="admin-nav-btn" data-section="files"><i class="fa-solid fa-file-pdf"></i> PDFs &amp; Uploads</button>
+      <button class="admin-nav-btn" data-section="audit"><i class="fa-solid fa-clipboard-list"></i> Moderation History</button>
 
-    <div class="stats-grid" id="adminStats">
-      <div class="stat-card">
-        <div class="stat-label">Registered Users</div>
-        <div class="stat-value" id="statUsers">—</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Active Wallets</div>
-        <div class="stat-value" id="statWallets">—</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Open Disputes</div>
-        <div class="stat-value" id="statDisputes">—</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">JPVM / UPI Records</div>
-        <div class="stat-value" id="statTx">—</div>
-      </div>
-    </div>
+      <div class="admin-sidebar-label" style="margin-top:8px;">Governance</div>
+      <button class="admin-nav-btn" data-section="disputes"><i class="fa-solid fa-scale-balanced"></i> Disputes</button>
+      <button class="admin-nav-btn" data-section="wallets"><i class="fa-solid fa-wallet"></i> Wallets &amp; Ledger</button>
+      <button class="admin-nav-btn" data-section="security"><i class="fa-solid fa-key"></i> Admin Password</button>
+    </aside>
 
-    <div class="tabs" id="adminTabs">
-      <button class="tab-btn active" data-tab="students">Students &amp; Trust</button>
-      <button class="tab-btn" data-tab="wallets">Wallets</button>
-      <button class="tab-btn" data-tab="transactions">Transactions &amp; Payments</button>
-      <button class="tab-btn" data-tab="disputes">Disputes</button>
-      <button class="tab-btn" data-tab="logs">Audit Logs</button>
-      <button class="tab-btn" data-tab="security">Admin Password</button>
-    </div>
+    <section class="admin-main">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title" id="sectionHeading">Moderation Overview</h1>
+          <p class="page-subtitle" id="sectionSubheading">Platform health, moderation queues, and recent administrative actions.</p>
+        </div>
+        <button class="btn btn-outline btn-sm" type="button" id="refreshAdminBtn"><i class="fa-solid fa-rotate"></i> Refresh</button>
+      </div>
 
-    <section id="tabStudents"></section>
-    <section id="tabWallets" class="hidden"></section>
-    <section id="tabTransactions" class="hidden"></section>
-    <section id="tabDisputes" class="hidden"></section>
-    <section id="tabLogs" class="hidden"></section>
-    <section id="tabSecurity" class="hidden">
-      <div class="card" style="max-width:460px; border-top: 3px solid var(--apricot);">
-        <h3 style="margin:0 0 12px;">Change Admin Password</h3>
-        <form id="adminPwForm" class="form-grid">
-          <div class="form-group">
-            <label class="form-label" for="curPw">Current Password</label>
-            <input id="curPw" type="password" class="form-control" required>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="newPw">New Password (min 8 chars)</label>
-            <input id="newPw" type="password" class="form-control" minlength="8" required>
-          </div>
-          <button type="submit" class="btn btn-primary">Update Password</button>
-        </form>
+      <div id="secOverview"></div>
+      <div id="secUsers" class="hidden"></div>
+      <div id="secProducts" class="hidden"></div>
+      <div id="secOrders" class="hidden"></div>
+      <div id="secTutors" class="hidden"></div>
+      <div id="secFiles" class="hidden"></div>
+      <div id="secAudit" class="hidden"></div>
+      <div id="secDisputes" class="hidden"></div>
+      <div id="secWallets" class="hidden"></div>
+      <div id="secSecurity" class="hidden">
+        <div class="card" style="max-width:460px; border-top: 3px solid var(--apricot);">
+          <h3 style="margin:0 0 12px;">Change Admin Password</h3>
+          <form id="adminPwForm" class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="curPw">Current Password</label>
+              <input id="curPw" type="password" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="newPw">New Password (min 8 chars)</label>
+              <input id="newPw" type="password" class="form-control" minlength="8" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Update Password</button>
+          </form>
+        </div>
       </div>
     </section>
   </main>
 
+  <!-- Confirmation & Reason Modal -->
+  <div class="modal-backdrop" id="actionModalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:500px;">
+      <div class="modal-header">
+        <h3 id="actionModalTitle">Confirm Action</h3>
+        <button class="icon-btn" type="button" id="actionModalClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p id="actionModalMessage" style="margin:0 0 12px; color:var(--text-muted);"></p>
+      <div class="form-group" id="actionReasonGroup">
+        <label class="form-label" for="actionModalReason">Reason</label>
+        <textarea id="actionModalReason" class="form-control" rows="3" placeholder="Enter moderation reason (recorded in audit log)..."></textarea>
+      </div>
+      <div id="actionModalError" class="form-error hidden" style="margin-top:8px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button class="btn btn-outline" type="button" id="actionModalCancel">Cancel</button>
+        <button class="btn btn-primary" type="button" id="actionModalConfirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Details / Preview Modal -->
+  <div class="modal-backdrop" id="detailModalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:860px; max-height:88vh; overflow-y:auto;">
+      <div class="modal-header">
+        <h3 id="detailModalTitle">Details</h3>
+        <button class="icon-btn" type="button" id="detailModalClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="detailModalBody"></div>
+    </div>
+  </div>
+
   <footer class="site-footer">
-    SwapX Administration Console — Campus Governance &amp; Ledger Oversight
+    SwapX Administration Console — Campus Governance &amp; Moderation
   </footer>
 
   <script src="js/api.js"></script>

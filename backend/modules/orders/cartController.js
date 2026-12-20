@@ -91,6 +91,9 @@ async function addToCart(req, res, next) {
       if (product.seller_usn === buyerUsn) {
         throw new AppError('You cannot add your own product to your cart', 400);
       }
+      if ((product.moderation_status || 'ACTIVE') !== 'ACTIVE') {
+        throw new AppError('This product has been hidden or removed by an administrator and cannot be purchased.', 409);
+      }
       if (product.product_status !== 'AVAILABLE' || Number(product.stock) < quantity) {
         throw new AppError('Product is out of stock or unavailable', 409);
       }

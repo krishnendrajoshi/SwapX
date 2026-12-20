@@ -19,7 +19,7 @@ function parseSubjects(raw) {
 async function listTutors(req, res, next) {
   try {
     const { search, dept, semester } = req.query;
-    const conditions = ["tl.status = 'ACTIVE'", 'u.is_active = 1'];
+    const conditions = ["tl.status = 'ACTIVE'", "tl.moderation_status = 'ACTIVE'", 'u.is_active = 1'];
     const params = [];
 
     if (dept && dept !== 'All') {
@@ -215,7 +215,13 @@ async function createBooking(req, res, next) {
       const [existingKey] = await conn.execute(`SELECT * FROM tutor_bookings WHERE idempotency_key = ? LIMIT 1`, [key]);
       if (existingKey.length) return { booking: existingKey[0], idempotentReplay: true };
 
-      const [tRows] = await conn.execute(`SELECT * FROM tutor_listings WHERE tutor_id = ? AND status = 'ACTIVE' FOR UPDATE`, [tId]);
+      const [tRows] = await conn.execute(
+        `SELECT tl.* FROM tutor_listings tl
+         JOIN users u ON u.usn = tl.tutor_usn
+         WHERE tl.tutor_id = ? AND tl.status = 'ACTIVE' AND tl.moderation_status = 'ACTIVE' AND u.is_active = 1
+         FOR UPDATE`,
+        [tId]
+      );
       if (!tRows.length) throw new AppError('Tutor listing not found or inactive', 404);
       const tutor = tRows[0];
 

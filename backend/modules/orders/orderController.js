@@ -13,7 +13,7 @@ async function buildOfferCheckoutData(connOrPool, buyerUsn, offerId) {
     throw new AppError('Invalid offerId.', 400);
   }
   const [rows] = await connOrPool.execute(
-    `SELECT o.*, p.product_name, p.listed_price, p.stock, p.product_status, p.image_url,
+    `SELECT o.*, p.product_name, p.listed_price, p.stock, p.product_status, p.moderation_status, p.image_url,
             u.name AS seller_name, COALESCE(sp.upi_id, u.upi_id) AS seller_upi
      FROM product_offers o
      JOIN products p ON p.product_id = o.product_id
@@ -35,6 +35,9 @@ async function buildOfferCheckoutData(connOrPool, buyerUsn, offerId) {
   }
   if (offer.offer_status !== 'CONFIRMED') {
     throw new AppError(`This offer cannot be checked out (status: ${offer.offer_status}).`, 409);
+  }
+  if ((offer.moderation_status || 'ACTIVE') !== 'ACTIVE') {
+    throw new AppError('This product has been hidden or removed by an administrator and cannot be purchased.', 409);
   }
   if (offer.product_status === 'SOLD' || Number(offer.stock) < 1) {
     throw new AppError('This product is no longer available.', 409);
@@ -152,7 +155,7 @@ async function placeOrder(req, res, next) {
           throw new AppError('Invalid offerId.', 400);
         }
         const [offerRows] = await conn.execute(
-          `SELECT o.*, p.product_name, p.listed_price, p.stock, p.product_status,
+          `SELECT o.*, p.product_name, p.listed_price, p.stock, p.product_status, p.moderation_status,
                   COALESCE(sp.upi_id, u.upi_id) AS seller_upi
            FROM product_offers o
            JOIN products p ON p.product_id = o.product_id
@@ -175,6 +178,9 @@ async function placeOrder(req, res, next) {
         if (offer.offer_status !== 'CONFIRMED') {
           throw new AppError(`Offer cannot be used for checkout (status: ${offer.offer_status}).`, 409);
         }
+        if ((offer.moderation_status || 'ACTIVE') !== 'ACTIVE') {
+          throw new AppError(`Product ${offer.product_name} has been hidden or removed by an administrator.`, 409);
+        }
         if (offer.product_status === 'SOLD' || Number(offer.stock) < 1) {
           throw new AppError(`Product ${offer.product_name} is no longer available.`, 409);
         }
@@ -195,7 +201,7 @@ async function placeOrder(req, res, next) {
       } else {
         const [cartRows] = await conn.execute(
           `SELECT ci.product_id, ci.quantity, ci.seller_usn,
-                  p.product_name, p.listed_price, p.stock, p.product_status,
+                  p.product_name, p.listed_price, p.stock, p.product_status, p.moderation_status,
                   COALESCE(sp.upi_id, u.upi_id) AS seller_upi
            FROM cart_items ci
            JOIN products p ON p.product_id = ci.product_id
@@ -219,6 +225,9 @@ async function placeOrder(req, res, next) {
         for (const item of cartRows) {
           if (item.seller_usn !== sellerUsn) {
             throw new AppError('Single-seller cart policy violated.', 400);
+          }
+          if ((item.moderation_status || 'ACTIVE') !== 'ACTIVE') {
+            throw new AppError(`Product ${item.product_name} has been hidden or removed by an administrator.`, 409);
           }
           if (item.product_status !== 'AVAILABLE' || Number(item.stock) < Number(item.quantity)) {
             throw new AppError(`Insufficient stock for ${item.product_name}`, 409);

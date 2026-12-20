@@ -1,114 +1,53 @@
 const express = require('express');
-const { pool, withTransaction } = require('../../config/db');
 const { requireAuth, requireAdmin } = require('../../middleware/authMiddleware');
-const walletService = require('../wallet/walletService');
-const disputeService = require('../payments/disputeService');
-const { assertPositiveInt } = require('../../utils/validationUtils');
-const { recordTransactionLog } = require('../../utils/transactionUtils');
+const adminController = require('./adminController');
 
 const router = express.Router();
 
+// All admin routes strictly enforce authentication and administrator role
 router.use(requireAuth);
 router.use(requireAdmin);
 
-router.get('/students', async (req, res, next) => {
-  try {
-    const [rows] = await pool.execute(
-      `SELECT usn, id, email, name, semester, dept, is_buyer, is_seller, is_tutor, is_admin, trust_score, is_active, created_at
-       FROM users ORDER BY created_at DESC`
-    );
-    res.json({ success: true, data: rows });
-  } catch (err) { next(err); }
-});
+// Overview
+router.get('/overview', adminController.getOverview);
 
-router.patch('/students/:usn/trust-score', async (req, res, next) => {
-  try {
-    const targetUsn = String(req.params.usn).trim().toUpperCase();
-    const score = Number(req.body.trustScore);
-    if (!Number.isInteger(score) || score < -1000 || score > 10000) {
-      return res.status(400).json({ success: false, error: 'Invalid trustScore integer' });
-    }
+// User Management
+router.get('/users', adminController.listUsers);
+router.get('/users/:usn', adminController.getUserDetails);
+router.patch('/users/:usn/suspend', adminController.suspendUser);
+router.patch('/users/:usn/reactivate', adminController.reactivateUser);
+router.post('/users/:usn/anonymize', adminController.anonymizeUser);
+router.delete('/users/:usn', adminController.deleteUser);
 
-    const updated = await withTransaction(async (conn) => {
-      const [rows] = await conn.execute(`SELECT usn, trust_score FROM users WHERE usn = ? FOR UPDATE`, [targetUsn]);
-      if (!rows.length) return null;
-      await conn.execute(`UPDATE users SET trust_score = ? WHERE usn = ?`, [score, targetUsn]);
-      await recordTransactionLog(conn, {
-        usn: targetUsn,
-        actorUsn: req.user.usn,
-        actionType: 'ADMIN_TRUST_SCORE_UPDATED',
-        entityType: 'users',
-        entityId: targetUsn,
-        details: { oldScore: rows[0].trust_score, newScore: score },
-        ipAddress: req.ip
-      });
-      return { usn: targetUsn, trust_score: score };
-    });
+// Legacy student endpoints preserved for backwards compatibility
+router.get('/students', adminController.listStudentsLegacy);
+router.patch('/students/:usn/trust-score', adminController.updateTrustScore);
 
-    if (!updated) return res.status(404).json({ success: false, error: 'Student not found' });
-    res.json({ success: true, data: updated });
-  } catch (err) { next(err); }
-});
+// Product Management
+router.get('/products', adminController.listProducts);
+router.get('/products/:id', adminController.getProductDetails);
+router.patch('/products/:id/moderate', adminController.moderateProduct);
 
-router.get('/wallets', async (req, res, next) => {
-  try {
-    const data = await walletService.getAllWalletsAdmin();
-    res.json({ success: true, data });
-  } catch (err) { next(err); }
-});
+// Order Monitoring (read-only oversight; no generic hard-delete)
+router.get('/orders', adminController.listOrders);
+router.get('/orders/:id', adminController.getOrderDetails);
 
-router.get('/transactions', async (req, res, next) => {
-  try {
-    const [jpvmTransactions] = await pool.execute(
-      `SELECT t.*, s.name AS sender_name, r.name AS receiver_name
-       FROM jpvm_transactions t
-       LEFT JOIN users s ON s.usn = t.sender_usn
-       LEFT JOIN users r ON r.usn = t.receiver_usn
-       ORDER BY t.created_at DESC LIMIT 200`
-    );
-    const [upiPayments] = await pool.execute(
-      `SELECT pr.*, ub.name AS buyer_name, up.name AS payee_name
-       FROM payment_records pr
-       JOIN users ub ON ub.usn = pr.buyer_usn
-       JOIN users up ON up.usn = pr.payee_usn
-       ORDER BY pr.created_at DESC LIMIT 200`
-    );
-    res.json({ success: true, data: { jpvmTransactions, upiPayments } });
-  } catch (err) { next(err); }
-});
+// PDF & File Management
+router.get('/files', adminController.listFiles);
+router.get('/files/:id/preview', adminController.previewFile);
+router.delete('/files/:id', adminController.deleteFile);
 
-router.get('/disputes', async (req, res, next) => {
-  try {
-    const data = await disputeService.getAllDisputesAdmin();
-    res.json({ success: true, data });
-  } catch (err) { next(err); }
-});
+// Tutor Management
+router.get('/tutors', adminController.listTutors);
+router.get('/tutors/:id', adminController.getTutorDetails);
+router.patch('/tutors/:id/moderate', adminController.moderateTutor);
 
-router.post('/disputes/:disputeId/resolve', async (req, res, next) => {
-  try {
-    const disputeId = assertPositiveInt(req.params.disputeId, 'disputeId');
-    const data = await disputeService.resolveDispute({
-      adminUsn: req.user.usn,
-      disputeId,
-      decision: req.body.decision,
-      resolutionNote: req.body.resolutionNote,
-      ipAddress: req.ip
-    });
-    res.json({ success: true, data });
-  } catch (err) { next(err); }
-});
-
-router.get('/logs', async (req, res, next) => {
-  try {
-    const [logs] = await pool.execute(
-      `SELECT l.*, u.name AS user_name, a.name AS actor_name
-       FROM transaction_logs l
-       LEFT JOIN users u ON u.usn = l.usn
-       LEFT JOIN users a ON a.usn = l.actor_usn
-       ORDER BY l.created_at DESC LIMIT 200`
-    );
-    res.json({ success: true, data: logs });
-  } catch (err) { next(err); }
-});
+// Wallets, Transactions, Disputes & Audit Logs
+router.get('/wallets', adminController.listWallets);
+router.get('/transactions', adminController.listTransactions);
+router.get('/disputes', adminController.listDisputes);
+router.post('/disputes/:disputeId/resolve', adminController.resolveDispute);
+router.get('/logs', adminController.listLegacyLogs);
+router.get('/audit-logs', adminController.listAuditLogs);
 
 module.exports = router;

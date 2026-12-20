@@ -98,6 +98,40 @@ async function migrate() {
       console.log('Added orders.offer_id column.');
     }
 
+    // Incremental non-destructive upgrades for Admin Moderation (Migration 003)
+    const addColsIfMissing = async (tableName, definitions) => {
+      const [existingCols] = await conn.query(
+        `SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?`,
+        [dbName, tableName]
+      );
+      const existingSet = new Set(existingCols.map((c) => c.COLUMN_NAME));
+      const toAdd = definitions.filter(([col]) => !existingSet.has(col)).map(([, sql]) => `ADD COLUMN ${sql}`);
+      if (toAdd.length > 0) {
+        await conn.query(`ALTER TABLE \`${tableName}\` ${toAdd.join(', ')}`);
+        console.log(`Updated ${tableName} with moderation columns.`);
+      }
+    };
+
+    await addColsIfMissing('users', [
+      ['suspended_reason', 'suspended_reason VARCHAR(500) NULL AFTER is_active'],
+      ['suspended_at', 'suspended_at TIMESTAMP NULL AFTER suspended_reason'],
+      ['suspended_by', 'suspended_by VARCHAR(15) NULL AFTER suspended_at']
+    ]);
+
+    await addColsIfMissing('products', [
+      ['moderation_status', "moderation_status ENUM('ACTIVE', 'HIDDEN', 'REMOVED') NOT NULL DEFAULT 'ACTIVE' AFTER notes_pdf_url"],
+      ['moderation_reason', 'moderation_reason VARCHAR(500) NULL AFTER moderation_status'],
+      ['moderated_by', 'moderated_by VARCHAR(15) NULL AFTER moderation_reason'],
+      ['moderated_at', 'moderated_at TIMESTAMP NULL AFTER moderated_by']
+    ]);
+
+    await addColsIfMissing('tutor_listings', [
+      ['moderation_status', "moderation_status ENUM('ACTIVE', 'HIDDEN', 'REMOVED') NOT NULL DEFAULT 'ACTIVE' AFTER status"],
+      ['moderation_reason', 'moderation_reason VARCHAR(500) NULL AFTER moderation_status'],
+      ['moderated_by', 'moderated_by VARCHAR(15) NULL AFTER moderation_reason'],
+      ['moderated_at', 'moderated_at TIMESTAMP NULL AFTER moderated_by']
+    ]);
+
     // Seed initial demo administrator securely if not already present
     const adminEmail = process.env.ADMIN_EMAIL || 'admin@kletech';
     const adminPassword = process.env.ADMIN_PASSWORD || 'Admin@123';

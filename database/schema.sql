@@ -23,9 +23,12 @@ CREATE TABLE IF NOT EXISTS users (
   is_admin      TINYINT(1)   NOT NULL DEFAULT 0,
   upi_id        VARCHAR(120) NULL,
   profile_image VARCHAR(255) NULL,
-  trust_score   INT          NOT NULL DEFAULT 0,
-  is_active     TINYINT(1)   NOT NULL DEFAULT 1,
-  created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  trust_score      INT          NOT NULL DEFAULT 0,
+  is_active        TINYINT(1)   NOT NULL DEFAULT 1,
+  suspended_reason VARCHAR(500) NULL,
+  suspended_at     TIMESTAMP    NULL,
+  suspended_by     VARCHAR(15)  NULL,
+  created_at       TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_users_email (email),
   INDEX idx_users_active (is_active)
@@ -56,6 +59,10 @@ CREATE TABLE IF NOT EXISTS products (
   product_description TEXT           NULL,
   image_url           VARCHAR(255)   NULL,
   notes_pdf_url       VARCHAR(255)   NULL,
+  moderation_status   ENUM('ACTIVE', 'HIDDEN', 'REMOVED') NOT NULL DEFAULT 'ACTIVE',
+  moderation_reason   VARCHAR(500)   NULL,
+  moderated_by        VARCHAR(15)    NULL,
+  moderated_at        TIMESTAMP      NULL,
   created_at          TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at          TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT chk_products_price CHECK (listed_price >= 0),
@@ -151,6 +158,10 @@ CREATE TABLE IF NOT EXISTS tutor_listings (
   session_duration_minutes INT          NOT NULL DEFAULT 60,
   tokens_per_session       INT          NOT NULL,
   status                   ENUM('ACTIVE', 'PAUSED') NOT NULL DEFAULT 'ACTIVE',
+  moderation_status        ENUM('ACTIVE', 'HIDDEN', 'REMOVED') NOT NULL DEFAULT 'ACTIVE',
+  moderation_reason        VARCHAR(500) NULL,
+  moderated_by             VARCHAR(15)  NULL,
+  moderated_at             TIMESTAMP    NULL,
   created_at               TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at               TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT chk_tutor_tokens CHECK (tokens_per_session > 0),
@@ -366,4 +377,22 @@ CREATE TABLE IF NOT EXISTS transaction_logs (
   CONSTRAINT fk_log_actor_usn FOREIGN KEY (actor_usn) REFERENCES users(usn) ON DELETE SET NULL,
   INDEX idx_log_usn (usn),
   INDEX idx_log_action (action_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 12. Admin Moderation Audit Logs
+CREATE TABLE IF NOT EXISTS admin_audit_logs (
+  audit_id    INT          AUTO_INCREMENT PRIMARY KEY,
+  admin_usn   VARCHAR(15)  NOT NULL,
+  action      VARCHAR(80)  NOT NULL,
+  target_type ENUM('USER', 'PRODUCT', 'ORDER', 'FILE', 'TUTOR', 'DISPUTE', 'SYSTEM') NOT NULL,
+  target_id   VARCHAR(64)  NOT NULL,
+  reason      VARCHAR(500) NULL,
+  details     JSON         NULL,
+  ip_address  VARCHAR(64)  NULL,
+  created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_audit_admin FOREIGN KEY (admin_usn) REFERENCES users(usn) ON DELETE RESTRICT,
+  INDEX idx_audit_admin (admin_usn),
+  INDEX idx_audit_action (action),
+  INDEX idx_audit_target (target_type, target_id),
+  INDEX idx_audit_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

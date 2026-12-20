@@ -10,7 +10,8 @@ const BLOCKED_DELETE_STATUSES = new Set(['RESERVED', 'SOLD', 'LENT']);
  */
 function formatProduct(row) {
   if (!row) return null;
-  const isActive = row.product_status === 'AVAILABLE' && Number(row.stock ?? 1) > 0;
+  const moderationStatus = row.moderation_status || 'ACTIVE';
+  const isActive = row.product_status === 'AVAILABLE' && Number(row.stock ?? 1) > 0 && moderationStatus === 'ACTIVE';
   return {
     // Canonical Product ZIP fields
     product_id: row.product_id,
@@ -21,6 +22,8 @@ function formatProduct(row) {
     listed_price: Number(row.listed_price),
     stock: Number(row.stock ?? 1),
     product_status: row.product_status,
+    moderation_status: moderationStatus,
+    moderation_reason: row.moderation_reason || null,
     product_description: row.product_description,
     image_url: row.image_url,
     notes_pdf_url: row.notes_pdf_url,
@@ -164,7 +167,7 @@ const createProduct = async (req, res) => {
 const getProducts = async (req, res) => {
   try {
     const { category, type, status, search } = req.query;
-    const conditions = [];
+    const conditions = ["p.moderation_status = 'ACTIVE'", 'u.is_active = 1'];
     const params = [];
 
     if (typeof category === 'string' && category.trim() !== '' && category.trim() !== 'All') {
