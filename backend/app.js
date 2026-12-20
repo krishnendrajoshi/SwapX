@@ -26,6 +26,7 @@ const adminRoutes = require('./modules/admin/adminRoutes');
 
 function createApp() {
   const app = express();
+  app.set('trust proxy', 1);   // <-- ADD THIS LINE
 
   app.use(helmet({
     contentSecurityPolicy: false // Frontend uses inline onclick handlers and Google Fonts / FontAwesome CDNs
