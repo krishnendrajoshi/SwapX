@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SwapX — Campus Marketplace &amp; Student Tutors</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    .hero-section {
+      background: var(--coffee);
+      color: var(--cream);
+      border-bottom: 2px solid rgba(226, 170, 128, 0.35);
+      padding: 44px 20px 42px;
+      text-align: center;
+    }
+
+    .hero-inner {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(226, 170, 128, 0.16);
+      border: 1px solid rgba(226, 170, 128, 0.45);
+      color: var(--apricot);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .hero-section h1 {
+      font-size: clamp(2.1rem, 4.5vw, 3.25rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.14;
+      margin: 18px 0 26px;
+      color: var(--cream);
+    }
+
+    .hero-cta {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .hero-cta .btn-outline {
+      background: transparent;
+      border-color: rgba(242, 225, 208, 0.4);
+      color: var(--cream);
+    }
+
+    .hero-cta .btn-outline:hover {
+      background: rgba(242, 225, 208, 0.12);
+      border-color: var(--apricot);
+      color: var(--cream);
+    }
+
+    .landing-main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 36px 20px 36px;
+    }
+
+    .section-heading {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .section-heading h2 {
+      margin: 0 0 6px;
+      font-size: 1.55rem;
+      color: var(--truffle);
+    }
+
+    [data-theme="dark"] .section-heading h2 {
+      color: var(--cream);
+    }
+
+    .section-heading p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    .role-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+      margin-bottom: 32px;
+      align-items: stretch;
+    }
+
+    .role-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px 24px 26px;
+      box-shadow: 0 6px 18px rgba(41, 27, 23, 0.08);
+      transition: border-color 0.24s var(--ease), transform 0.24s var(--ease), box-shadow 0.24s var(--ease);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      justify-content: space-between;
+      gap: 18px;
+      height: 100%;
+      color: var(--text);
+    }
+
+    .role-card:hover {
+      border-color: var(--caramel);
+      transform: translateY(-4px);
+      box-shadow: 0 14px 30px rgba(41, 27, 23, 0.14);
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .role-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
+      background: var(--coffee);
+      color: var(--apricot);
+      border: 1.5px solid rgba(226, 170, 128, 0.45);
+      display: grid;
+      place-items: center;
+      font-size: 1.45rem;
+      box-shadow: 0 6px 14px rgba(41, 27, 23, 0.18);
+      transition: transform 0.24s var(--ease), box-shadow 0.24s var(--ease);
+    }
+
+    .role-card:hover .role-icon {
+      transform: scale(1.07) translateY(-2px);
+      box-shadow: 0 10px 20px rgba(41, 27, 23, 0.24);
+    }
+
+    .role-card h3 {
+      margin: 0;
+      font-size: 1.32rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--truffle);
+    }
+
+    [data-theme="dark"] .role-card h3 {
+      color: var(--cream);
+    }
+
+    .role-link-hint {
+      margin-top: auto;
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(226, 170, 128, 0.2);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--truffle);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.22s var(--ease), border-color 0.22s var(--ease), color 0.22s var(--ease);
+    }
+
+    [data-theme="dark"] .role-link-hint {
+      color: var(--apricot);
+    }
+
+    .role-link-hint i {
+      transition: transform 0.22s var(--ease);
+    }
+
+    .role-card:hover .role-link-hint {
+      background: var(--caramel);
+      border-color: var(--caramel);
+      color: var(--truffle);
+    }
+
+    .role-card:hover .role-link-hint i {
+      transform: translateX(4px);
+    }
+
+    @media (max-width: 900px) {
+      .role-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .role-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .role-card {
+        padding: 26px 20px 22px;
+      }
+    }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .feature-card {
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .feature-card h4 {
+      margin: 0;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--truffle);
+    }
+
+    [data-theme="dark"] .feature-card h4 {
+      color: var(--cream);
+    }
+  </style>
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark"><i class="fa-solid fa-repeat"></i></span>
+        <span>SwapX</span>
+      </a>
+      <div class="nav-actions">
+        <button class="icon-btn" type="button" onclick="SwapX.toggleTheme()" aria-label="Toggle theme"><i
+            class="fa-solid fa-circle-half-stroke"></i></button>
+        <a class="btn btn-outline btn-sm" href="login.html">Log in</a>
+        <a class="btn btn-primary btn-sm" href="signup.html">Get Started</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero-section">
+      <div class="hero-inner">
+        <span class="hero-badge"><i class="fa-solid fa-shield-halved"></i> KLE Tech Campus Marketplace</span>
+        <br /> <br />
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="market.html"><i class="fa-solid fa-store"></i> Open Marketplace</a>
+          <a class="btn btn-outline" href="signup.html"><i class="fa-solid fa-user-plus"></i> Create Student Account</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="landing-main">
+      <div class="section-heading">
+        <h2>Choose Your Campus Role</h2>
+        <p>Sign in directly to your preferred workspace on SwapX.</p>
+      </div>
+
+      <section class="role-grid">
+        <a class="role-card" href="login.html?role=buyer">
+          <div class="role-icon"><i class="fa-solid fa-bag-shopping"></i></div>
+          <h3>Buyer</h3>
+          <span class="role-link-hint">Sign in as Buyer <i class="fa-solid fa-arrow-right"></i></span>
+        </a>
+        <a class="role-card" href="login.html?role=seller">
+          <div class="role-icon"><i class="fa-solid fa-tags"></i></div>
+          <h3>Seller</h3>
+          <span class="role-link-hint">Sign in as Seller <i class="fa-solid fa-arrow-right"></i></span>
+        </a>
+        <a class="role-card" href="login.html?role=tutor">
+          <div class="role-icon"><i class="fa-solid fa-chalkboard-user"></i></div>
+          <h3>Student Tutor</h3>
+          <span class="role-link-hint">Sign in as Tutor <i class="fa-solid fa-arrow-right"></i></span>
+        </a>
+      </section>
+
+      <section class="features">
+        <div class="card feature-card">
+          <h4><i class="fa-solid fa-coins" style="color:var(--caramel)"></i> JPVM Token Wallet</h4>
+        </div>
+        <div class="card feature-card">
+          <h4><i class="fa-solid fa-handshake" style="color:var(--cocoa)"></i> Fair Price Negotiation</h4>
+        </div>
+        <div class="card feature-card">
+          <h4><i class="fa-solid fa-qrcode" style="color:var(--coffee)"></i> Independent UPI &amp; COD</h4>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    SwapX — Verified Campus Marketplace &amp; Peer Tutoring Platform
+  </footer>
+
+  <script src="js/api.js"></script>
+</body>
+
+</html>

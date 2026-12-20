@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up — SwapX</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    .auth-wrap {
+      display: grid;
+      place-items: center;
+      padding: 28px 16px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 580px;
+      border-top: 4px solid var(--truffle);
+      padding: 28px;
+    }
+    .slot-row {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .section-divider {
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    @media (max-width: 520px) {
+      .slot-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark"><i class="fa-solid fa-repeat"></i></span>
+        <span>SwapX</span>
+      </a>
+      <button class="icon-btn" type="button" onclick="SwapX.toggleTheme()" aria-label="Toggle theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+    </div>
+  </header>
+
+  <main class="auth-wrap">
+    <div class="card auth-card">
+      <h1 id="signupTitle" class="page-title" style="font-size:1.45rem;">Create SwapX Account</h1>
+      <p id="signupSubtitle" class="page-subtitle" style="margin-bottom:18px;">Every new student starts with 50 SwapX Tokens.</p>
+
+      <div id="upgradeBanner" class="badge badge-info hidden" style="margin-bottom:14px; padding:10px 12px; border-radius:var(--radius-sm); text-transform:none; white-space:normal;">
+        Upgrading your existing SwapX account with an additional capability.
+      </div>
+
+      <form id="signupForm" class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="signupRole">Account Role</label>
+          <select id="signupRole" class="form-control">
+            <option value="buyer">Buyer</option>
+            <option value="seller">Seller (includes Buyer)</option>
+            <option value="tutor">Student Tutor (includes Buyer)</option>
+          </select>
+        </div>
+
+        <div id="studentFields" class="form-grid">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="suEmail">College Email</label>
+              <input id="suEmail" class="form-control" type="email" placeholder="usn@kletech.ac.in" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="suUsn">USN</label>
+              <input id="suUsn" class="form-control" type="text" placeholder="01FE23BCS001" required>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="suName">Full Name</label>
+              <input id="suName" class="form-control" type="text" placeholder="Student Name" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="suDob">Date of Birth</label>
+              <input id="suDob" class="form-control" type="date" required>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="suDept">Department</label>
+              <select id="suDept" class="form-control" required>
+                <option value="CSE">CSE</option>
+                <option value="ECE">ECE</option>
+                <option value="EEE">EEE</option>
+                <option value="ME">ME</option>
+                <option value="CV">CV</option>
+                <option value="BT">BT</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="suSem">Semester</label>
+              <select id="suSem" class="form-control" required>
+                <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+                <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="suPassword">Password (min 8 characters)</label>
+            <input id="suPassword" class="form-control" type="password" minlength="8" required>
+          </div>
+        </div>
+
+        <div id="sellerFields" class="form-grid section-divider hidden">
+          <div class="form-group">
+            <label class="form-label" for="suUpi">UPI ID (for receiving direct UPI payments)</label>
+            <input id="suUpi" class="form-control" type="text" placeholder="yourname@okaxis">
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="suMobile">Mobile (optional)</label>
+              <input id="suMobile" class="form-control" type="text" placeholder="9876543210">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="suAddress">Campus Pickup Spot (optional)</label>
+              <input id="suAddress" class="form-control" type="text" placeholder="Canteen / Hostel Block">
+            </div>
+          </div>
+        </div>
+
+        <div id="tutorFields" class="form-grid section-divider hidden">
+          <div class="form-group">
+            <label class="form-label" for="tuSubjects">Subjects (comma separated)</label>
+            <input id="tuSubjects" class="form-control" type="text" placeholder="DSA, DBMS, Operating Systems">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="tuBio">Tutor Bio (min 10 chars)</label>
+            <textarea id="tuBio" class="form-control" rows="2" placeholder="Describe your teaching approach..."></textarea>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="tuLocation">Preferred Campus Location</label>
+              <input id="tuLocation" class="form-control" type="text" placeholder="Library 2nd Floor">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tuTokens">Tokens per Session</label>
+              <input id="tuTokens" class="form-control" type="number" min="1" value="20">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Availability Slots</label>
+            <div id="slotList" class="form-grid"></div>
+            <button type="button" id="addSlotBtn" class="btn btn-outline btn-sm" style="width:fit-content;">+ Add Slot</button>
+          </div>
+        </div>
+
+        <div id="signupError" class="form-error hidden"></div>
+        <button id="signupSubmitBtn" class="btn btn-primary btn-block" type="submit">Create Account</button>
+      </form>
+
+      <p style="margin:16px 0 0; font-size:0.88rem; color:var(--text-muted); text-align:center;">
+        Already registered? <a href="login.html">Log in</a>
+      </p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    SwapX — Verified Campus Marketplace &amp; Peer Tutoring Platform
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>
