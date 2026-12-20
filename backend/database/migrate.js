@@ -11,6 +11,7 @@ async function migrate() {
     port: Number(process.env.DB_PORT || 3306),
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
+    allowPublicKeyRetrieval: true,   // <-- ADD THIS LINE
     multipleStatements: true
   });
 
