@@ -8,12 +8,64 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="css/design-system.css">
   <style>
-    .auth-wrap { min-height: calc(100vh - var(--nav-h)); display: grid; place-items: center; padding: 24px 16px; }
-    .auth-card { width: 100%; max-width: 430px; }
-    .role-pills { display: flex; gap: 6px; margin-bottom: 16px; }
-    .role-pill { flex: 1; padding: 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); font-family: inherit; font-weight: 600; font-size: 0.84rem; color: var(--text-muted); cursor: pointer; }
-    .role-pill.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
-    .admin-toggle-row { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; color: var(--text-muted); }
+    .auth-wrap {
+      min-height: calc(100vh - var(--nav-h));
+      display: grid;
+      place-items: center;
+      padding: 28px 16px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      border-top: 4px solid var(--truffle);
+      padding: 28px;
+    }
+    .role-pills {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+    .role-pill {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background-color 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+    .role-pill:hover {
+      color: var(--text);
+    }
+    .role-pill.active {
+      background: var(--truffle);
+      border-color: var(--truffle);
+      color: var(--cream);
+      box-shadow: var(--shadow-sm);
+    }
+    [data-theme="dark"] .role-pill.active {
+      background: var(--caramel);
+      border-color: var(--caramel);
+      color: var(--truffle);
+    }
+    .admin-toggle-row {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
   </style>
 </head>
 <body>
@@ -29,8 +81,8 @@
 
   <main class="auth-wrap">
     <div class="card auth-card">
-      <h1 id="loginTitle" class="page-title" style="font-size:1.35rem;">Student Login</h1>
-      <p id="loginSubtitle" class="page-subtitle" style="margin-bottom:16px;">Sign in with your @kletech.ac.in email</p>
+      <h1 id="loginTitle" class="page-title" style="font-size:1.45rem;">Student Login</h1>
+      <p id="loginSubtitle" class="page-subtitle" style="margin-bottom:18px;">Sign in with your @kletech.ac.in email</p>
 
       <div id="rolePills" class="role-pills">
         <button type="button" class="role-pill active" data-role="buyer">Buyer</button>
@@ -51,13 +103,13 @@
         <button id="loginSubmitBtn" class="btn btn-primary btn-block" type="submit">Log in</button>
       </form>
 
-      <p id="signupLinkRow" style="margin:14px 0 0; font-size:0.88rem; color:var(--text-muted); text-align:center;">
+      <p id="signupLinkRow" style="margin:16px 0 0; font-size:0.88rem; color:var(--text-muted); text-align:center;">
         New to SwapX? <a id="signupLink" href="signup.html">Create an account</a>
       </p>
 
       <div class="admin-toggle-row">
         <span id="adminHint">Platform administration</span>
-        <button id="toggleAdminBtn" type="button" class="btn btn-ghost btn-sm" style="padding:4px 8px; font-size:0.8rem;">
+        <button id="toggleAdminBtn" type="button" class="btn btn-ghost btn-sm" style="padding:5px 10px; font-size:0.8rem;">
           <i class="fa-solid fa-shield-halved"></i> Login as Admin
         </button>
       </div>

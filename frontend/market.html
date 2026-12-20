@@ -318,12 +318,16 @@
     </section>
   </main>
 
+  <footer class="site-footer">
+    SwapX — Verified Campus Marketplace &amp; Peer Tutoring Platform
+  </footer>
+
   <!-- CREATE / EDIT LISTING MODAL -->
   <div class="modal-backdrop" id="listingModal">
     <div class="modal">
       <div class="modal-header">
         <h3 id="listingModalTitle">Create Listing</h3>
-        <button type="button" class="icon-btn" id="closeListingModal"><i class="fa-solid fa-xmark"></i></button>
+        <button type="button" class="icon-btn" id="closeListingModal" aria-label="Close modal"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form id="listingForm" class="form-grid">
         <input type="hidden" id="editProductId">
@@ -379,7 +383,7 @@
     <div class="modal" style="max-width:600px;">
       <div class="modal-header">
         <h3>Become a Student Tutor</h3>
-        <button type="button" class="icon-btn" id="closeTutorRegisterModal"><i class="fa-solid fa-xmark"></i></button>
+        <button type="button" class="icon-btn" id="closeTutorRegisterModal" aria-label="Close modal"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form id="tutorRegisterForm" class="form-grid">
         <div class="form-group">
@@ -437,7 +441,7 @@
     <div class="modal">
       <div class="modal-header">
         <h3>Replace Cart Items?</h3>
-        <button type="button" class="icon-btn" id="closeConflictModal"><i class="fa-solid fa-xmark"></i></button>
+        <button type="button" class="icon-btn" id="closeConflictModal" aria-label="Close modal"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <p style="color:var(--text-muted); margin-top:0;">Your cart currently has items from another seller. SwapX supports one seller per checkout.</p>
       <div style="display:flex; gap:10px; justify-content:flex-end;">

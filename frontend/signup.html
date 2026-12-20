@@ -8,9 +8,31 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="css/design-system.css">
   <style>
-    .auth-wrap { min-height: calc(100vh - var(--nav-h)); display: grid; place-items: center; padding: 24px 16px; }
-    .auth-card { width: 100%; max-width: 560px; }
-    .slot-row { display: grid; grid-template-columns: 1fr 1.2fr auto; gap: 8px; align-items: center; }
+    .auth-wrap {
+      min-height: calc(100vh - var(--nav-h));
+      display: grid;
+      place-items: center;
+      padding: 28px 16px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 580px;
+      border-top: 4px solid var(--truffle);
+      padding: 28px;
+    }
+    .slot-row {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .section-divider {
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    @media (max-width: 520px) {
+      .slot-row { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -26,10 +48,10 @@
 
   <main class="auth-wrap">
     <div class="card auth-card">
-      <h1 id="signupTitle" class="page-title" style="font-size:1.35rem;">Create SwapX Account</h1>
-      <p id="signupSubtitle" class="page-subtitle" style="margin-bottom:16px;">Every new student starts with 50 SwapX Tokens.</p>
+      <h1 id="signupTitle" class="page-title" style="font-size:1.45rem;">Create SwapX Account</h1>
+      <p id="signupSubtitle" class="page-subtitle" style="margin-bottom:18px;">Every new student starts with 50 SwapX Tokens.</p>
 
-      <div id="upgradeBanner" class="badge badge-info hidden" style="margin-bottom:14px; padding:8px 12px; border-radius:var(--radius-sm); text-transform:none;">
+      <div id="upgradeBanner" class="badge badge-info hidden" style="margin-bottom:14px; padding:10px 12px; border-radius:var(--radius-sm); text-transform:none; white-space:normal;">
         Upgrading your existing SwapX account with an additional capability.
       </div>
 
@@ -91,7 +113,7 @@
           </div>
         </div>
 
-        <div id="sellerFields" class="form-grid hidden">
+        <div id="sellerFields" class="form-grid section-divider hidden">
           <div class="form-group">
             <label class="form-label" for="suUpi">UPI ID (for receiving direct UPI payments)</label>
             <input id="suUpi" class="form-control" type="text" placeholder="yourname@okaxis">
@@ -108,7 +130,7 @@
           </div>
         </div>
 
-        <div id="tutorFields" class="form-grid hidden">
+        <div id="tutorFields" class="form-grid section-divider hidden">
           <div class="form-group">
             <label class="form-label" for="tuSubjects">Subjects (comma separated)</label>
             <input id="tuSubjects" class="form-control" type="text" placeholder="DSA, DBMS, Operating Systems">
@@ -138,7 +160,7 @@
         <button id="signupSubmitBtn" class="btn btn-primary btn-block" type="submit">Create Account</button>
       </form>
 
-      <p style="margin:14px 0 0; font-size:0.88rem; color:var(--text-muted); text-align:center;">
+      <p style="margin:16px 0 0; font-size:0.88rem; color:var(--text-muted); text-align:center;">
         Already registered? <a href="login.html">Log in</a>
       </p>
     </div>
