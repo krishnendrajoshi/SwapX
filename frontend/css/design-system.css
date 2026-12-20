@@ -89,14 +89,23 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+html {
+  min-height: 100%;
+}
 html, body { margin: 0; padding: 0; }
 body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   background: var(--bg);
   color: var(--text);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
+}
+main {
+  flex: 1 0 auto;
 }
 
 h1, h2, h3, .page-title, .brand {
@@ -114,9 +123,10 @@ a:hover { text-decoration: underline; color: var(--caramel); }
 img { max-width: 100%; display: block; }
 
 .container {
+  width: 100%;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 28px 20px 48px;
+  padding: 28px 20px 40px;
 }
 
 /* Navbar — Dark Truffle */
@@ -893,10 +903,12 @@ img { max-width: 100%; display: block; }
 
 /* Footer — Dark Truffle */
 .site-footer {
+  margin-top: auto;
+  flex-shrink: 0;
   border-top: 1px solid rgba(226, 170, 128, 0.28);
   background: var(--truffle);
   color: var(--apricot);
-  padding: 22px 20px;
+  padding: 20px;
   text-align: center;
   font-size: 0.84rem;
 }
