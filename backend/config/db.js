@@ -8,6 +8,7 @@ const pool = mysql.createPool({
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'swapx',
+   allowPublicKeyRetrieval: true,   // <-- ADD THIS LINE
   dateStrings: true,
   waitForConnections: true,
   connectionLimit: 15,
